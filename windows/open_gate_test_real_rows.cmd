@@ -1,5 +1,5 @@
 @echo off
-rem ZV-E1 (firmware 2.02): TEST (NOT RUN ON A CAMERA YET): the new sensor step alone with the proven 3840x2560 output and encoder steps, the screen at 3:2 and C2.
+rem ZV-E1 (firmware 2.02): TEST (NOT RUN ON AN NTSC CAMERA YET; the PAL version ran: see the _pal25 launchers. Its planes step is the fix for the black picture): the new sensor step alone with the proven 3840x2560 output and encoder steps, the screen at 3:2 and C2.
 rem WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock.
 cd /d "%~dp0"
 if not exist ".venv\Scripts\python.exe" (
