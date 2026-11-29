@@ -77,7 +77,7 @@ for L in 5 6; do
 done
 # The 4224 sensor side for the normal 4K mode AND its SteadyShot Active mode, two stored records (-DMULTI_REC; contrib/zv-e1/pal4224/build_active.py writes the headers):
 # A = PAL (0x820 + 0x2820), B = NTSC (0x8c0 + 0x28c0)
-for P in "A ogh2816_zv_pal25a_v1" "B ogh2816_zv_a_v1"; do
+for P in "A ogh2816_zv_pal25a_v1" "B ogh2816_zv_a_v1" "X ogsq_zv_pal25a_v1"; do
   set -- $P
   for L in 5 6; do
     "${CC[@]}" -DLEVEL=$L -DMULTI_REC "-DSITES_H=\"expected_sites_$2.h\"" "-DDESIGN_LABEL=\"$2\"" -DIMAGER=0x17f1f64UL -DCTRL_DRVPARAM=0x684U -DREC=0x170U \
@@ -85,4 +85,4 @@ for P in "A ogh2816_zv_pal25a_v1" "B ogh2816_zv_a_v1"; do
   done
 done
 cd "$H"
-for N in L13 L14 L5 L6 L16 L17 L19 L20 M19 M20 S16 S17 C19 C20 H5 H6 P5 P6 Q5 Q6 A5 A6 B5 B6 D16 D17 E16 E17 F16 F17 G16 G17 N16 N17 K16 K17 K19 K20 J19 R19 R20; do echo "$(sha256sum libJit_zv_$N.so | cut -d' ' -f1) $(stat -c %s libJit_zv_$N.so) $N"; done
+for N in L13 L14 L5 L6 L16 L17 L19 L20 M19 M20 S16 S17 C19 C20 H5 H6 P5 P6 Q5 Q6 A5 A6 B5 B6 X5 X6 D16 D17 E16 E17 F16 F17 G16 G17 N16 N17 K16 K17 K19 K20 J19 R19 R20; do echo "$(sha256sum libJit_zv_$N.so | cut -d' ' -f1) $(stat -c %s libJit_zv_$N.so) $N"; done

@@ -308,7 +308,7 @@ def verify_planes(apply_step, putback_step, design_path, quick=False):
     return ok, not problems
 
 
-SENSOR_SUITES = [("P5", "P6", "ogsq_zv_pal25_v1.json", "pal"), ("Q5", "Q6", "ogh2816_zv_pal25_v1.json", "pal"), ("A5", "A6", "ogh2816_zv_pal25a_v1.json", "pal"), ("B5", "B6", "ogh2816_zv_a_v1.json", "ntsc"), ("H5", "H6", "ogh2816_zv_v1.json", "ntsc")]
+SENSOR_SUITES = [("P5", "P6", "ogsq_zv_pal25_v1.json", "pal"), ("X5", "X6", "ogsq_zv_pal25a_v1.json", "pal"), ("Q5", "Q6", "ogh2816_zv_pal25_v1.json", "pal"), ("A5", "A6", "ogh2816_zv_pal25a_v1.json", "pal"), ("B5", "B6", "ogh2816_zv_a_v1.json", "ntsc"), ("H5", "H6", "ogh2816_zv_v1.json", "ntsc")]
 PLANES_SUITES = [("D16", "D17", "dmm7slot_zv_v1.json"), ("E16", "E17", "dmm7slot_zv_v2.json"), ("F16", "F17", "dmm7slot_zv_v3.json"), ("G16", "G17", "dmm7slot_zv_v4.json"), ("N16", "N17", "dmm7slot_zv_v5.json")]
 
 

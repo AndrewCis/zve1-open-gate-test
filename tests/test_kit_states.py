@@ -10,7 +10,7 @@ import zv_apply  # noqa: E402   (adds the CT1 folder to the path)
 import ct1_common as c  # noqa: E402
 import zv_run  # noqa: E402
 
-PAIR = {"L13": "L14", "L5": "L6", "L16": "L17", "M19": "M20", "S16": "S17", "C19": "C20", "H5": "H6", "P5": "P6", "Q5": "Q6", "A5": "A6", "B5": "B6",
+PAIR = {"L13": "L14", "L5": "L6", "L16": "L17", "M19": "M20", "S16": "S17", "C19": "C20", "H5": "H6", "P5": "P6", "X5": "X6", "Q5": "Q6", "A5": "A6", "B5": "B6",
         "N16": "N17", "D16": "D17", "K16": "K17", "K19": "K20", "R19": "R20", "J19": "K20", "L19": "M20"}      # K20 / M20 put back either encoder step
 FAILED_PLANES = ("D16", "E16", "F16", "G16")      # D16: black picture (issue 13); E16 / G16: one frame in nine with 160 wrong rows; F16: the camera restarts at record start
 
@@ -42,11 +42,11 @@ class KitStates(unittest.TestCase):
         self.assertEqual(zv_apply.STEPS["apply4224pal25"][:3], ("L13", "N16", "A5"))
         for state in ("apply4224", "apply4224pal25"):
             self.assertEqual(zv_apply.STEPS[state][3], "K16")
-        self.assertEqual(zv_apply.ACTIVE, {"H5": "B5", "H6": "B6", "Q5": "A5", "Q6": "A6"})
+        self.assertEqual(zv_apply.ACTIVE, {"H5": "B5", "H6": "B6", "Q5": "A5", "Q6": "A6", "P5": "X5", "P6": "X6"})
 
     def test_active_states_cover_both_modes_of_their_system(self):
         import json
-        for design, modes in (("ogh2816_zv_pal25a_v1.json", ("0x820", "0x2820")), ("ogh2816_zv_a_v1.json", ("0x8c0", "0x28c0"))):
+        for design, modes in (("ogh2816_zv_pal25a_v1.json", ("0x820", "0x2820")), ("ogh2816_zv_a_v1.json", ("0x8c0", "0x28c0")), ("ogsq_zv_pal25a_v1.json", ("0x820", "0x2820"))):
             d = json.loads((ROOT / "windows/tools/modding/designs" / design).read_text(encoding="utf8"))
             self.assertEqual(tuple(d["stored_records"]), modes)
             self.assertEqual(len(d["patches"]), 40)

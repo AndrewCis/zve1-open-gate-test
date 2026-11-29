@@ -12,7 +12,8 @@ So the Active mode gets the same cells as the normal mode, one table row further
   5. writes the design JSON and the helper's header (readcheck.c, MULTI_REC: two stored records).
 The shared first-stage picture records (0xd35f14 / 0xd36acc) are the same for every mode that uses them; the normal and the Active mode's rows are the same, so they share them.
 
-usage: python build_active.py pal|ntsc CPAPP_B.BIN PAL_DUMP_MANIFEST.json
+usage: python build_active.py pal|palsq|ntsc CPAPP_B.BIN PAL_DUMP_MANIFEST.json
+  pal: the 4224 x 2816 design (A5/A6); palsq: the default 3840 x 2560 PAL design of contrib/zv-e1/pal25 (PA5/PA6); ntsc: the 4224 NTSC design (B5/B6)
   CPAPP_B.BIN: firmware.tar_unpacked/0700_part_image/dev/nflasha8_unpacked/cpapp-b.bin (sha256 8e1ee4c4..., from Sony's 2.02 update); needs: unicorn
   PAL_DUMP_MANIFEST.json: windows/camera_private/CT6_..._zv_dump/manifest.json of a camera set to PAL, taken with dump_info (needed for pal; for ntsc it is only read if it exists)
 Writes modding/designs/<name>.json and helper/expected_sites_<name>.h; then build the libraries (build_zv_write.sh) and pin them in zv_run.py.
@@ -33,7 +34,10 @@ IDENTICAL = ("colmap", "rx", "rx2", "d", "win", "st1", "lc", "crop", "rl")      
 SYSTEMS = {  # name, hz flag of the calculator, normal mode id / index, Active mode id / index, the timing row that system uses
     "pal": dict(name="ogh2816_zv_pal25a_v1", hz=1, normal=(0x820, 10), active=(0x2820, 11), timing="tim_b"),
     "ntsc": dict(name="ogh2816_zv_a_v1", hz=0, normal=(0x8C0, 12), active=(0x28C0, 13), timing="tim"),
+    # the default 3840 x 2560 state's PAL design (contrib/zv-e1/pal25, kit step P5) for both modes: its own two records and its own sampling ratio
+    "palsq": dict(name="ogsq_zv_pal25a_v1", hz=1, normal=(0x820, 10), active=(0x2820, 11), timing="tim_b"),
 }
+PALS = ("pal", "palsq")
 
 
 def load_pal25():
@@ -66,7 +70,15 @@ def main(system, cpapp, dump_manifest):
 
     # 1. the normal mode's cells and records
     pal, camera_recs = {}, {}
-    if system == "pal":
+    ratio = RATIO
+    if system == "palsq":
+        pal = json.loads((ROOT / "contrib/zv-e1/pal25/ogsq_zv_pal25_v1.json").read_text(encoding="utf8"))
+        og = pal
+        normal = [dict(p) for p in pal["patches"]]                 # the default design as it is: its own two records
+        d_json0 = bytes.fromhex(pal["stored_record"]["design"])
+        ratio = (d_json0[6], d_json0[7])                           # and its own sampling ratio
+        ref_mode_json = og
+    elif system == "pal":
         pal = json.loads((ROOT / "contrib/zv-e1/pal25/ogsq_zv_pal25_v1.json").read_text(encoding="utf8"))
         og = json.loads((DESIGNS / "ogh2816_zv_v1.json").read_text(encoding="utf8"))
         shared = {p["addr"]: p for p in og["patches"] if p["addr"] in ("0xd35f14", "0xd36acc")}   # the 4224 first-stage records
@@ -121,12 +133,12 @@ def main(system, cpapp, dump_manifest):
     stock = {m: bytes(r) for m, r in calc(cfg["hz"]).items()}
     design = {}
     for m, r in calc(cfg["hz"], patch_list).items():
-        r[6], r[7] = RATIO
+        r[6], r[7] = ratio
         design[m] = bytes(r)
     # self-check on the shipped design: the normal mode's design record is what the shipped design says (NTSC: the 0x8c0 record; PAL: the PAL 25p design's, with its ratio)
     if system == "ntsc":
         ref = calc(cfg["hz"], [(int(p["addr"], 16), bytes.fromhex(p["new"])) for p in normal])
-        ref[nmode][6], ref[nmode][7] = RATIO
+        ref[nmode][6], ref[nmode][7] = ratio
         shipped = bytes.fromhex(ref_mode_json["stored_record"]["design"])
         offs_ref = [i for i in range(368) if bytes.fromhex(ref_mode_json["stored_record"]["stock"])[i] != shipped[i]]
         assert all(ref[nmode][i] == shipped[i] for i in offs_ref), "the method does not reproduce the shipped 0x8c0 design record"
@@ -141,8 +153,8 @@ def main(system, cpapp, dump_manifest):
         camera_recs = dump["results"]["ct6"]["result"]["s3"]["decoded"]["stored_records"]
     offs = sorted({i for m in (nmode, amode) for i in range(368) if stock[m][i] != design[m][i]})
     runtime = sorted({i for m in (nmode, amode) for i in range(368)
-                      if system == "pal" and stock[m][i] != bytes.fromhex(camera_recs[hex(m)]["record"])[i]})
-    if system == "pal":
+                      if system in PALS and stock[m][i] != bytes.fromhex(camera_recs[hex(m)]["record"])[i]})
+    if system in PALS:
         for m in (nmode, amode):
             cam = bytes.fromhex(camera_recs[hex(m)]["record"])
             assert all(stock[m][i] == cam[i] for i in offs), "emulated stock record of mode %#x differs from the PAL camera's own" % m
@@ -151,16 +163,16 @@ def main(system, cpapp, dump_manifest):
         assert bytes(stock[m][i] for i in offs) != bytes(design[m][i] for i in offs), "stock and new vectors of mode %#x are equal" % m
     print("%s: %d sites (%d normal + %d Active); record bytes %d; checks passed (re-addressed rows identical, frame times equal, records %s)"
           % (system, len(all_sites), len(normal), len(active), len(offs),
-             "match a real PAL camera's stock records" if system == "pal" else "reproduce the shipped 0x8c0 design"))
+             "match a real PAL camera's stock records" if system in PALS else "reproduce the shipped 0x8c0 design"))
 
     # 5. the design JSON and the helper's header
     name = cfg["name"]
-    out = {k: og[k] for k in ("build", "camera", "artifact", "records_base", "record_size", "sensor_mode_taken_from", "link_words", "lrc", "check")}
+    out = {k: og[k] for k in ("build", "camera", "artifact", "records_base", "record_size", "sensor_mode_taken_from", "link_words", "lrc", "check") if k in og}
     out.update({
         "design": name,
-        "title": "ogh2816_zv_v1's sensor side for the normal 4K mode %#x and its SteadyShot Active mode %#x: the normal mode's cells and the same cells one table row further, and the stored records of both" % (nmode, amode),
+        "title": "%s's sensor side for the normal 4K mode %#x and its SteadyShot Active mode %#x: the normal mode's cells and the same cells one table row further, and the stored records of both" % ("ogsq_zv_pal25_v1" if system == "palsq" else "ogh2816_zv_v1", nmode, amode),
         "status": "built by contrib/zv-e1/pal4224/build_active.py from the shipped %s design; the Active rows are byte-identical to the normal mode's except timing and geometry; never run on a camera" % ("PAL 25p" if system == "pal" else "NTSC"),
-        "generated_by": "contrib/zv-e1/pal4224/build_active.py", "ported_from": {"design": ["ogsq_zv_pal25_v1" if system == "pal" else "ogh2816_zv_v1"], "build": "zve1_202"},
+        "generated_by": "contrib/zv-e1/pal4224/build_active.py", "ported_from": {"design": ["ogsq_zv_pal25_v1" if system in PALS else "ogh2816_zv_v1"], "build": "zve1_202"},
         "mode_id": hex(nmode), "active_mode_id": hex(amode), "hz_flag": cfg["hz"], "artifact_sha256": CPAPP_SHA256,
         "summary": dict(og["summary"], sites=len(all_sites), bytes=sum(len(p["old"]) // 2 for p in all_sites), sensor_cells=38, records=2),
         "patches": [{k: v for k, v in p.items() if k != "table"} for p in all_sites],
@@ -188,10 +200,10 @@ def main(system, cpapp, dump_manifest):
         lines.append("static const u8 rec_stock_%d_0[%d] = { %s };" % (r, len(offs), hx(bytes(stock[m][i] for i in offs))))
         lines.append("static const u8 rec_new_%d_0[%d] = { %s };" % (r, len(offs), hx(bytes(design[m][i] for i in offs))))
     lines += [
-        "#define N_RECS 2", "#define REC_VARIANTS 1", '#define REC_VARIANTS_TEXT "%s"' % ("50 Hz" if system == "pal" else "59.94 Hz"),
+        "#define N_RECS 2", "#define REC_VARIANTS 1", '#define REC_VARIANTS_TEXT "%s"' % ("50 Hz" if system in PALS else "59.94 Hz"),
         "static const u32 rec_modes[N_RECS] = { %#x, %#x };" % (nmode, amode),
         'static const char *const rec_mode_text[N_RECS] = { "%#x", "%#x" };' % (nmode, amode),
-        'static const char *const rec_variant_name[REC_VARIANTS] = { "%s" };' % ("50 Hz (PAL)" if system == "pal" else "59.94 Hz (NTSC)"),
+        'static const char *const rec_variant_name[REC_VARIANTS] = { "%s" };' % ("50 Hz (PAL)" if system in PALS else "59.94 Hz (NTSC)"),
         "static const u8 *const rec_stock[N_RECS][REC_VARIANTS] = { { rec_stock_0_0 }, { rec_stock_1_0 } };",
         "static const u8 *const rec_new[N_RECS][REC_VARIANTS] = { { rec_new_0_0 }, { rec_new_1_0 } };",
         "#define REC_BYTES %d" % len(offs),

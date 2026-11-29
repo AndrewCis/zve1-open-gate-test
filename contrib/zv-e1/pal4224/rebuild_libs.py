@@ -40,6 +40,8 @@ for step, level in (("Q5", 5), ("Q6", 6)):
     JOBS[step] = (level, sites("expected_sites_ogh2816_zv_pal25_v1.h", "ogh2816_zv_pal25_v1"), HELPER, "readcheck.c", True)
 for step, level in (("A5", 5), ("A6", 6)):
     JOBS[step] = (level, sites("expected_sites_ogh2816_zv_pal25a_v1.h", "ogh2816_zv_pal25a_v1", True), HELPER, "readcheck.c", True)
+for step, level in (("X5", 5), ("X6", 6)):
+    JOBS[step] = (level, sites("expected_sites_ogsq_zv_pal25a_v1.h", "ogsq_zv_pal25a_v1", True), HELPER, "readcheck.c", True)
 for step, level in (("B5", 5), ("B6", 6)):
     JOBS[step] = (level, sites("expected_sites_ogh2816_zv_a_v1.h", "ogh2816_zv_a_v1", True), HELPER, "readcheck.c", True)
 for letter, version in (("D", 1), ("E", 2), ("F", 3), ("G", 4), ("N", 5)):

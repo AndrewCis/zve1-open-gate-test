@@ -74,6 +74,8 @@ WRITE_STEPS = {
     "H6": ("libJit_zv_H6.so", "461e1113f775c58515ed21a37e29b9b770a7338d45bc9335249fd9f3111165d1", "put back the sensor-side design ogh2816_zv_v1"),
     # PAL 25p (drive mode 0x820; a PAL camera has no 4K 24p): the 4224 sensor side for that mode (contrib/zv-e1/pal4224/build_pal25_4224.py). A 59.94 camera
     # refuses it: its 0x820 record holds neither the stock nor the new bytes.
+    "X5": ("libJit_zv_X5.so", "763cc3d84c85bbf23438508c6d0b4e3b09c3f9553a9d0e011d16339f79f04e70", "apply the sensor-side design ogsq_zv_pal25a_v1 (PAL 25p default design for drive mode 0x820 AND its SteadyShot Active mode 0x2820: the same cells one table row further, the stored record of each)"),
+    "X6": ("libJit_zv_X6.so", "9ef01cfd7da0eafea59af509237d842128e511489be8e21bc5d3134f0a1f3b31", "put back the sensor-side design ogsq_zv_pal25a_v1"),
     "P5": ("libJit_zv_P5.so", "09241d06c857047279e4e5e372e3e7e7221a3956f23fac74ce7459aa704a7a37", "apply the sensor-side design ogsq_zv_pal25_v1 (PAL 25p, drive mode 0x820: the default state's 3840 x 2560 design for a PAL camera, contrib/zv-e1/pal25; the 0x820 stored record of the 50 Hz table)"),
     "P6": ("libJit_zv_P6.so", "90911e460fc47954644921df94ca15dcddd1a93ef3d7ec8e26468fc92aa4aa42", "put back the sensor-side design ogsq_zv_pal25_v1"),
     "Q5": ("libJit_zv_Q5.so", "62b93d4d68a77f8a08dcbcc91074c96ff603adf899292914b2b71172890321da", "apply the sensor-side design ogh2816_zv_pal25_v1 (PAL 25p, drive mode 0x820: the PAL 25p design's rows, the two 4224 records, the 0x820 stored record of the 50 Hz table)"),
@@ -113,7 +115,7 @@ WRITE_STEPS = {
     "R20": ("libJit_zv_R20.so", "5322e518f3a01b9b68ec97aa005a70831d8d16ddec5534b8e07f47312b6cee31", "put back the encoder-side design ogfile4224r300_zv_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000, "Q": 1100, "P": 1200, "E": 1300, "F": 1400, "G": 1500, "N": 1600, "A": 1700, "B": 1800}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000, "Q": 1100, "P": 1200, "E": 1300, "F": 1400, "G": 1500, "N": 1600, "A": 1700, "B": 1800, "X": 1900}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 FIT_4224 = [4240, 2816, 8, 0, 4224, 2816, 0, 0, 0, 0]   # the second scaler's block in the 4224x2816 state (build/build_og_zv_native.py, the firmware's own fit)
 
