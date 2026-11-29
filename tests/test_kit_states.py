@@ -10,7 +10,7 @@ import zv_apply  # noqa: E402   (adds the CT1 folder to the path)
 import ct1_common as c  # noqa: E402
 import zv_run  # noqa: E402
 
-PAIR = {"L13": "L14", "L5": "L6", "L16": "L17", "M19": "M20", "S16": "S17", "C19": "C20", "H5": "H6", "Q5": "Q6", "A5": "A6", "B5": "B6",
+PAIR = {"L13": "L14", "L5": "L6", "L16": "L17", "M19": "M20", "S16": "S17", "C19": "C20", "H5": "H6", "P5": "P6", "Q5": "Q6", "A5": "A6", "B5": "B6",
         "N16": "N17", "D16": "D17", "K16": "K17", "K19": "K20", "R19": "R20", "J19": "K20", "L19": "M20"}      # K20 / M20 put back either encoder step
 FAILED_PLANES = ("D16", "E16", "F16", "G16")      # D16: black picture (issue 13); E16 / G16: one frame in nine with 160 wrong rows; F16: the camera restarts at record start
 
@@ -50,6 +50,16 @@ class KitStates(unittest.TestCase):
             d = json.loads((ROOT / "windows/tools/modding/designs" / design).read_text(encoding="utf8"))
             self.assertEqual(tuple(d["stored_records"]), modes)
             self.assertEqual(len(d["patches"]), 40)
+
+    def test_the_pal_default_state_mirrors_the_ntsc_one(self):
+        self.assertEqual(zv_apply.STEPS["applypal25"], ("L13", "P5", "L16", "M19"))
+        self.assertEqual(zv_apply.STEPS["putbackpal25"], ("M20", "L17", "P6", "L14"))
+        self.assertEqual(zv_apply.APPLIES["applypal25"], "putbackpal25")
+        for ntsc, pal in zip(zv_apply.STEPS["apply"], zv_apply.STEPS["applypal25"]):          # only the sensor step differs
+            self.assertTrue(ntsc == pal or (ntsc, pal) == ("L5", "P5"))
+        for name in ("open_gate_apply_pal25", "open_gate_putback_pal25"):
+            self.assertTrue((ROOT / "macos" / (name + ".command")).is_file(), name)
+            self.assertTrue((ROOT / "windows" / (name + ".cmd")).is_file(), name)
 
     def test_the_pal_hint_after_a_stopped_sensor_step_names_things_that_exist(self):
         # zv_apply prints this when L5 / H5 / B5 write nothing: the PAL launchers, and the PAL put back as the way to undo L13 without a cold boot

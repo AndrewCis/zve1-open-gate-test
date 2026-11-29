@@ -34,6 +34,8 @@ def words(header):
 
 # step: (level, extra defines, source directory, source file, needs libsencore)
 JOBS = {}
+for step, level in (("P5", 5), ("P6", 6)):
+    JOBS[step] = (level, sites("expected_sites_ogsq_zv_pal25_v1.h", "ogsq_zv_pal25_v1"), HELPER, "readcheck.c", True)
 for step, level in (("Q5", 5), ("Q6", 6)):
     JOBS[step] = (level, sites("expected_sites_ogh2816_zv_pal25_v1.h", "ogh2816_zv_pal25_v1"), HELPER, "readcheck.c", True)
 for step, level in (("A5", 5), ("A6", 6)):

@@ -112,11 +112,13 @@ STEPS = {"apply": ("L13", "L5", "L16", "M19"), "putback": ("M20", "L17", "L6", "
          "apply4224": ("L13", "N16", "H5", "K16", "K19"), "putback4224": ("K20", "K17", "H6", "N17", "L14"),
          "apply4224pal25": ("L13", "N16", "A5", "K16", "K19"), "putback4224pal25": ("K20", "K17", "A6", "N17", "L14"),
          "realrows": ("L13", "H5", "L16", "M19"), "realrows-putback": ("M20", "L17", "H6", "L14"),
-         "realrowspal25": ("L13", "Q5", "L16", "M19"), "putbackrealrowspal25": ("M20", "L17", "Q6", "L14")}
-APPLIES = {"apply": "putback", "apply4224": "putback4224", "apply4224pal25": "putback4224pal25", "realrows": "realrows-putback", "realrowspal25": "putbackrealrowspal25"}     # the open-gate states and their put backs
+         "realrowspal25": ("L13", "Q5", "L16", "M19"), "putbackrealrowspal25": ("M20", "L17", "Q6", "L14"),
+         # the default state (3840x2560, the rows squeezed to 2,392 first) for a PAL camera: P5 is the PAL counterpart of L5 (contrib/zv-e1/pal25)
+         "applypal25": ("L13", "P5", "L16", "M19"), "putbackpal25": ("M20", "L17", "P6", "L14")}
+APPLIES = {"apply": "putback", "apply4224": "putback4224", "apply4224pal25": "putback4224pal25", "realrows": "realrows-putback", "realrowspal25": "putbackrealrowspal25", "applypal25": "putbackpal25"}     # the open-gate states and their put backs
 STATES_4224 = ("apply4224", "apply4224pal25")
 ACTIVE = {"H5": "B5", "H6": "B6", "Q5": "A5", "Q6": "A6"}      # --active: the sensor step that also covers SteadyShot Active
-SENSOR_STEPS = ("H5", "H6", "Q5", "Q6", "A5", "A6", "B5", "B6")
+SENSOR_STEPS = ("H5", "H6", "P5", "P6", "Q5", "Q6", "A5", "A6", "B5", "B6")
 FIT_4224 = zv_run.FIT_4224
 RUNNER = HERE / "zv_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
@@ -436,6 +438,8 @@ def main():
         raise SystemExit("--no-screen goes with the apply or the put back of a state. Nothing was sent.")
     if a.no_meta and a.what not in APPLIES:
         raise SystemExit("--no-meta goes with apply, apply4224 or realrows (the put back's M20 / K20 puts back either encoder step). Nothing was sent.")
+    if a.active and a.what in ("applypal25", "putbackpal25"):
+        raise SystemExit("--active is not available for the PAL default state yet (P5 patches the normal 4K mode 0x820 only: SteadyShot Off or Standard). Nothing was sent.")
     if a.active and a.what in ("apply", "putback", "screen", "screen-putback"):
         raise SystemExit("--active goes with apply4224, putback4224, realrows or their put back (the sensor step). Nothing was sent.")
     if a.rate300 and (a.what not in ("apply4224", "putback4224", "apply4224pal25", "putback4224pal25") or a.no_meta):
@@ -450,7 +454,7 @@ def main():
     if a.active:
         steps = tuple(ACTIVE.get(k, k) for k in steps)
     applying = a.what in APPLIES or a.what == "screen"
-    new_state = a.what in STATES_4224 or a.what.startswith("realrows") and applying
+    new_state = a.what in STATES_4224 or a.what == "applypal25" or a.what.startswith("realrows") and applying
     sensor = next((k for k in steps if k in SENSOR_STEPS), None)
     pal = a.what.endswith("pal25")
     fps = "25p (25.00p)" if a.what.endswith("pal25") else "24p (23.98p)"
@@ -475,10 +479,10 @@ def main():
     say()
     say("This WRITES into the running camera's memory (not its firmware, not its settings).")
     if sensor:
-        modes = {"Q5": "0x820", "Q6": "0x820", "A5": "0x820 and its SteadyShot Active mode 0x2820", "A6": "0x820 and 0x2820", "H5": "0x8c0", "H6": "0x8c0", "B5": "0x8c0 and its SteadyShot Active mode 0x28c0", "B6": "0x8c0 and 0x28c0"}[sensor]
+        modes = {"P5": "0x820", "P6": "0x820", "Q5": "0x820", "Q6": "0x820", "A5": "0x820 and its SteadyShot Active mode 0x2820", "A6": "0x820 and 0x2820", "H5": "0x8c0", "H6": "0x8c0", "B5": "0x8c0 and its SteadyShot Active mode 0x28c0", "B6": "0x8c0 and 0x28c0"}[sensor]
         say("%s: the sensor step (%s) is for drive mode %s, the 4K %s of a %s camera. Needed: the camera set to %s, APS-C, Proxy and S&Q off." % (
             "PAL 25p" if pal else "NTSC 24p", sensor, modes, "25p" if pal else "24p", "PAL" if pal else "59.94 (NTSC)", "PAL" if pal else "NTSC"))
-        if sensor in ("Q5", "H5"):
+        if sensor in ("P5", "Q5", "H5"):
             say("  This sensor step patches the normal 4K mode only: SteadyShot Off or Standard are what it was made for (Active and Dynamic Active may run in another drive mode, per the PAL contrib's notes; --active also patches that one).")
         else:
             say("  SteadyShot Off, Standard, Active and Dynamic Active are covered. Record only at %s." % ("25p" if pal else "24p"))
@@ -488,6 +492,9 @@ def main():
         else:
             say("THE 4224x2816 STATE HAS NOT RUN ON AN NTSC CAMERA YET. Its planes step (N16) is the one that fixed the PAL camera's black picture and band; its")
             say("  sensor step (H5) is the NTSC twin of the PAL step that ran. If the camera stops, restarts or shows no picture: that is a result too; see below.")
+    elif a.what == "applypal25":
+        say("THE PAL 3840x2560 STATE: its sensor step (P5) is the contributed design of contrib/zv-e1/pal25, which ran once on one PAL ZV-E1 (steps L13, P5, L16, M19, S16, C19 all DONE, a 3840x2560 clip).")
+        say("  The kit has re-verified it offline against the firmware and a real PAL camera's records. SteadyShot Off or Standard only.")
     elif a.what == "realrows":
         say("THIS TEST HAS NOT RUN ON AN NTSC CAMERA YET. Only its second step (H5) is new: the raw write buffer, the output size and the encoder side are the default state's.")
     if applying:

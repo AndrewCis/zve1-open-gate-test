@@ -37,6 +37,20 @@
    "text": "Put all six steps back to stock, the file header height included (press C2 until the screen is at 3:2 first)."
   },
   {
+   "name": "Apply 3840 x 2560, PAL camera (25p)",
+   "args": [
+    "applypal25"
+   ],
+   "text": "Apply the default state on a PAL camera's 4K 25p: 3840x2560 open gate, file headers 3840x2560, the screen at 3:2 and the C2 preview cycle. The sensor step is a contributed design (contrib/zv-e1/pal25) that ran once on one PAL ZV-E1, re-verified offline here. SteadyShot Off or Standard."
+  },
+  {
+   "name": "Put back 3840 x 2560, PAL camera",
+   "args": [
+    "putbackpal25"
+   ],
+   "text": "Put the PAL default state back to stock, the file header height included (press C2 until the screen is at 3:2 first; stills mode)."
+  },
+  {
    "name": "Put back the screen steps only",
    "args": [
     "screen-putback"

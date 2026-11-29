@@ -74,6 +74,8 @@ WRITE_STEPS = {
     "H6": ("libJit_zv_H6.so", "461e1113f775c58515ed21a37e29b9b770a7338d45bc9335249fd9f3111165d1", "put back the sensor-side design ogh2816_zv_v1"),
     # PAL 25p (drive mode 0x820; a PAL camera has no 4K 24p): the 4224 sensor side for that mode (contrib/zv-e1/pal4224/build_pal25_4224.py). A 59.94 camera
     # refuses it: its 0x820 record holds neither the stock nor the new bytes.
+    "P5": ("libJit_zv_P5.so", "09241d06c857047279e4e5e372e3e7e7221a3956f23fac74ce7459aa704a7a37", "apply the sensor-side design ogsq_zv_pal25_v1 (PAL 25p, drive mode 0x820: the default state's 3840 x 2560 design for a PAL camera, contrib/zv-e1/pal25; the 0x820 stored record of the 50 Hz table)"),
+    "P6": ("libJit_zv_P6.so", "90911e460fc47954644921df94ca15dcddd1a93ef3d7ec8e26468fc92aa4aa42", "put back the sensor-side design ogsq_zv_pal25_v1"),
     "Q5": ("libJit_zv_Q5.so", "62b93d4d68a77f8a08dcbcc91074c96ff603adf899292914b2b71172890321da", "apply the sensor-side design ogh2816_zv_pal25_v1 (PAL 25p, drive mode 0x820: the PAL 25p design's rows, the two 4224 records, the 0x820 stored record of the 50 Hz table)"),
     "Q6": ("libJit_zv_Q6.so", "0b849315bf46db38fbe2ba51f03eb07a55715367827b33055127d20ec7f6fb28", "put back the sensor-side design ogh2816_zv_pal25_v1"),
     "D16": ("libJit_zv_D16.so", "c060a33502aa937c356f781649b7e5233ad26aedf6a61720132ca428794b2100", "apply the output planes dmm7slot_zv_v1 (ten words: seven 4K planes of 14,942,208 bytes, as the FX6 kit's memory step)"),
