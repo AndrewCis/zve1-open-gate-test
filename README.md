@@ -93,6 +93,8 @@ One ZV-E1, firmware 2.02, macOS, kit version 2 (`8feaae7`): `check_readonly` sai
 | `open_gate_putback_pal25` | Puts that state back (preview at 3:2, camera in stills mode; add `--active` if it was applied with it). Tested: stock again without a battery pull | Yes: memory only |
 | `hevc25_apply` | **PAL cameras, optional, contributed:** the menu entry XAVC S 4K 25p 100M 4:2:0 8-bit records HEVC 4:2:0 10-bit (`contrib/zv-e1/hevc25`; it ran once on one PAL ZV-E1). Libmpr.so only, independent of the open-gate states: to combine, add `--hevc` to an apply (and to its put back) | **Yes: memory only** |
 | `hevc25_putback` | Puts the HEVC step back | Yes: memory only |
+| `burst80_apply` | **Stills, optional, contributed:** RAW continuous shooting at an 80 ms interval for Hi+ instead of 100 ms (`contrib/zv-e1/burst`; one PAL ZV-E1 measured 12.49 fps over 42 shots). 3 words in the coprocessor's RAM table; independent of the open-gate states. Long bursts, heat, AF and image quality not tested | **Yes: memory only** |
+| `burst80_putback` | Puts the burst interval back | Yes: memory only |
 | `open_gate_putback` | Puts the six steps back, the MP4 header height included (also after an apply with `--no-meta`) | Yes: memory only |
 | `screen_putback` | Puts the two screen steps back | Yes: memory only |
 
