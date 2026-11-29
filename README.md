@@ -121,6 +121,10 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 ## Android
 
+**App 0.7 (2026-11-29): pull request 16.** The app carries the kit as merged (#16): the 4224 × 2816 choices use the fixed output-planes step `N16` (the fix for the frozen or black movie mode of #13), and the state list has four PAL choices for a camera set to PAL (4K 25p): *PAL camera: 3840 × 2560*, *PAL camera: 4224 × 2816*, the same *at 300 Mbps*, and the *real-rows test*. Use the PAL choices only on a camera set to PAL, and the others only on an NTSC one; on a camera of the other system the sensor step refuses and writes nothing, but the steps before it (the raw write buffer, and for 4224 × 2816 the planes) are already applied: put back with the matching choice, or pull the battery for 10 seconds. The SteadyShot Active forms (`--active`) are on the PC only. Not run on a phone yet.
+
+**App 0.6 (2026-11-29): USB fix.** The app now sends every USB write to the camera in pieces of 16 KB, as a PC does. Before, a phone often failed to send the larger programs (about 50 KB) in one go: the run stopped with "The write got no answer" and the camera dropped off USB (seen on an A7S III tester's phone). The camera receives exactly the same data, and the kit's files are unchanged. Not run on a phone yet.
+
 **App 0.5 (2026-11-29): new screen.** It scrolls at any text size, with *Setup* and *Log* tabs; *Self-test*, *Dry run*, *USB devices* and *Export logs* are under *Tools*; a run shows its last line, whether the camera is on USB and then the result in a bar at the bottom, and *Share zip* sends the exported logs from the phone. The buttons run the same steps as before.
 
 `android/ZVE1-OpenGate.apk` runs the same files from a phone connected by USB-C (or an OTG adapter). Only the USB access, the dialogs and the folder for the results are the phone's.
