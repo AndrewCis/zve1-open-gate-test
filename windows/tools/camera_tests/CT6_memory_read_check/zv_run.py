@@ -423,7 +423,7 @@ def decode_pages(pages):
 
 def known_answer(session, camera):
     want = (S3 / "DeviceInfo.xml").read_bytes()
-    there, data = R.read(camera, R.KNOWN_PATH)
+    there, data = R.read_known(session, camera, R.KNOWN_PATH)
     if not there or data != want:
         raise c.StopTest("DeviceInfo.xml is not the file of the 2.02 update (%s); nothing else is sent"
                          % ("the camera returned no file" if not there else "%d bytes, SHA-256 %s" % (len(data), c.sha256(data)[:16])))
