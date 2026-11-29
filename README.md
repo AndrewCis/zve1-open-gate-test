@@ -90,7 +90,7 @@ Nothing in this kit writes to the camera's firmware or to its settings.
 1. The camera's menu must show **Ver. 2.02** (Setup, Setup Option, Version). On any other version, stop and tell us the version.
 2. **USB Connection Mode: Mass Storage.** If asked on connection, choose **Image Transfer (MSC)**.
 3. A charged battery. Do not record or play back while a step runs.
-4. **Run `check_readonly` first.** The apply refuses to start until a check on your camera has said READY.
+4. The apply runs the read-only check first, in the same USB connection, and writes nothing unless it says READY. (`check_readonly` alone still works; with `--replug`, the old way, the apply needs a saved check that said READY.)
 
 ## Windows, once
 
@@ -113,7 +113,7 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 `android/ZVE1-OpenGate.apk` runs the same files from a phone connected by USB-C (or an OTG adapter). Only the USB access, the dialogs and the folder for the results are the phone's.
 
 1. Install the APK (allow installing from unknown sources). Set the camera's **USB Power Supply to Off**, or it charges from the phone.
-2. Press **1. Read-only check**, then **2. Apply to camera**. The app carries the tools as published here, the MP4 header height included (app 0.3, 2026-11-28; 0.2 was built before the header height). The "Screen steps" box chooses between six steps (ticked) and four.
+2. Press **Apply to camera** (app 0.4: the read-only check runs first in the same USB connection; "Replug between steps" is the old way, "Movie check after apply" adds the closing read-only session). The app carries the tools as published here, the MP4 header height included (app 0.3, 2026-11-28; 0.2 was built before the header height). The "Screen steps" box chooses between six steps (ticked) and four.
 3. When Android asks to open *ZV-E1 Open Gate* for the camera, tick **Always**. It asks twice: once for Mass Storage, once for service mode.
 4. When the log says **unplug and plug in again**, do that with the phone cable. Never switch the camera off.
 5. Afterwards, press **Export logs**. It writes a zip to `Download/ZVE1-OpenGate/`: send that zip back.
@@ -122,14 +122,26 @@ If macOS refuses to open a .command file, open System Settings > Privacy & Secur
 
 **Self-test** and **Dry run** need no camera.
 
+### One step: everything in one USB connection
+
+Since 2026-11-29 every step goes to the camera in **one** USB connection: no unplugging and replugging between steps, and much faster. The apply starts that connection with the read-only check: nothing is written unless it says READY, so `check_readonly` beforehand is no longer needed (it still works on its own). The steps and their checks are the same as before; the session stops at the first step that does not complete. Before anything is sent, the whole plan runs once on the simulated camera.
+
+Several steps in one connection have worked on an A7 IV and on an FX2, but this kit's build of it has not run on a ZV-E1 yet. If your camera stops at step 2 with "no result was read", pull the battery for 10 seconds and apply again the old way: `--replug` on the command line, or the "Replug between steps" box in the app and the desktop window. Where the steps below say to unplug and replug between steps, that is now only with `--replug`.
+
+**Movie check after apply** (`--movie-check`, OFF by default on this camera): after the apply, one more session that only reads, taken in movie mode after an unplug and replug. On the A7S III it corrected a glitchy live view after the apply; whether the ZV-E1 needs it is not known, so it is off unless you ask for it (step 6 below). `--no-movie-check` leaves it out.
+
+### Desktop window (Windows and macOS)
+
+A window with this kit's write launchers and their options as buttons and boxes: `windows/open_gate_window.cmd` or `macos/open_gate_window.command`, after the setup script. It runs the same script as the launchers, and shows the command line it runs. The firmware version and YES questions come up as dialogs. On a Mac it asks for your password for the apply, as the .command launchers do. **Self-test** and **Dry run** send nothing. See `desktop/README.md`, which also explains how to build a packaged app.
+
 ## Running it
 
 1. In the menu, set File Format XAVC S 4K (or XAVC HS 4K) and 24p. APS-C/Super 35 off, S&Q off, Proxy Recording off.
 2. Pull the battery for 10 seconds, put it back, and switch on, in **stills** mode. **Do not go into movie mode yet**: step 1 refuses if a movie buffer has been opened since the camera was switched on.
-3. Connect USB and run `check_readonly`. Send the folder back if it does not say READY.
-4. Run `open_gate_apply`. It asks for the firmware version and a typed YES. It runs six steps.
-5. Between steps it asks you to **unplug and replug the USB cable. Do not switch the camera off and do not pull the battery** until it says it is finished.
-6. At the end, it asks for one more session, which only reads: **unplug**, press the Still/Movie/S&Q button until the camera is in **movie** mode, look at the rear screen for five seconds, then **plug in again** (still in movie mode). The script runs the read-only dump itself.
+3. Connect USB. (`check_readonly` on its own is optional now: the apply makes the same check first.)
+4. Run `open_gate_apply`. It asks for the firmware version and a typed YES. It runs the read-only check and six steps in one USB connection; it stops at the check if that does not say READY.
+5. **Do not switch the camera off and do not pull the battery** until it says it is finished. (With `--replug`, the old way, it asks you to unplug and replug the USB cable between steps.)
+6. With `--movie-check` (or the box in the app and the window) it then asks for one more session, which only reads: **unplug**, press the Still/Movie/S&Q button until the camera is in **movie** mode, look at the rear screen for five seconds, then **plug in again** (still in movie mode). The script runs the read-only dump itself.
 7. When it says so, unplug. Record 20 to 30 seconds, stop, and play the clip back.
 8. To return to stock, pull the battery for 10 seconds, or run `open_gate_putback` with the preview at 3:2.
 
@@ -163,6 +175,7 @@ Every stop prints a reason, and says either "Nothing was sent" or what was sent.
 - `windows/`: the launchers, `setup.cmd`, and `tools/` (the scripts, the pinned program files and their source, the patch designs, and in `tools/modding/zve1` the builders and the C2 routine's source). `ogfile2560_hs_s_zv_v2` is the encoder design with the MP4 header height (steps M19 / M20); `ogfile2560_hs_s_zv_v1` without it (L19 / L20, `--no-meta`).
 - `macos/`: `setup.command` and the `.command` launchers; they run `windows/tools`.
 - `android/ZVE1-OpenGate.apk`: the phone app, carrying `windows/tools` as published here.
+- `desktop/`: the desktop window (`open_gate_window.py`; `kit_options.json` lists this kit's launchers and options; `desktop/README.md`); `windows/open_gate_window.cmd` and `macos/open_gate_window.command` start it.
 - `PORT_NOTES.md`: how the A7S III kit maps onto the ZV-E1, what is the same, what differs, and what is guessed.
 
 Built on [Sony-PMCA-RE](https://github.com/ma1co/Sony-PMCA-RE) (vendored under `windows/tools/third_party`, MIT licence).

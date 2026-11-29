@@ -8,7 +8,20 @@ restarted on entering movie mode. This version adds that step, L13, first.)
   python zv_apply.py apply4224   [--no-screen] [--no-meta | --rate300] [--dry-run]     the 4224x2816 state (NOT RUN ON A CAMERA YET)
   python zv_apply.py putback4224 [--no-screen] [--rate300] [--dry-run]
   python zv_apply.py realrows | realrows-putback [--no-screen] [--no-meta] [--dry-run]  its first half alone, into the proven 3840x2560 file
-  (the apply forms and screen take --no-movie-session to leave out the closing read-only session)
+  every form also takes --selftest, --replug, --movie-check (below)
+
+ONE USB CONNECTION (since 2026-11-29). Every step of a form goes to the camera in ONE service session (one_session.py, the engine the A7 IV
+kit uses; it generalises a contributor's fx2_batch.py, which ran on an FX2): one wait for the camera as a USB drive, then each pinned
+library in turn, each through the runner's own per-library body, the session stopping at the first step that is not DONE or NOTHING TO DO
+(L14 may also write nothing, as before). An apply (and screen) starts that session with the read-only check (zvread_v3): nothing is
+written unless it says VERDICT READY, so no separate check session is needed first. Before the live session the whole plan runs on the
+simulated camera.
+  --replug         the old way: each step in its own USB session, with an unplug and replug of the cable in between; it then starts only
+                   if the newest SAVED check says READY.
+  --movie-check    after an apply (or screen), the closing read-only session in movie mode described below. OFF by default since
+                   2026-11-29 (on the A7S III it corrects a glitchy live view; that the ZV-E1 needs it is not known). --no-movie-check and
+                   the earlier --no-movie-session are accepted (they are the default now).
+  --dry-run / --selftest   each step's dry run or self-test, then the whole plan as ONE session on the simulated camera. Nothing is sent.
 
 The A7S III's default state, ported: open gate with the screen steps. On an A7S III (2026-11-22) it records a true 3840x2560
 file of the whole sensor area at 23.98p. The ZV-E1 has the same sensor and the same drive modes; its screen is a 3:2 panel
@@ -19,7 +32,7 @@ The first ZV-E1 test (2026-11-23) restarted the camera on entering movie mode: t
 ZV-E1 (26,214,400 on the A7S III), too small for the full-height frame, so the first stage never started and the camera forced a restart
 (the A7 IV's F673). Step L13 gives that buffer the A7S III's size; it has to be written before movie mode is entered after a cold boot.
 
-  apply    six steps, each its own USB session: L13 raw write buffer size (dmmwb_zv_v1), L5 sensor side (ogsq_zv_v2), L16 output size (outsz2560_zv_v1),
+  apply    six steps (in one USB session; with --replug each its own): L13 raw write buffer size (dmmwb_zv_v1), L5 sensor side (ogsq_zv_v2), L16 output size (outsz2560_zv_v1),
            M19 encoder side and the MP4 header height (ogfile2560_hs_s_zv_v2), S16 rear screen shows the whole 3:2 picture with the focus frames
            (lcdfill_zv_v2), C19 the C2 key steps the preview 3:2 -> 2:1 -> 2.25:1 -> 2.4:1 in movie mode
            (lcdcycle_zv_v1). Afterwards: XAVC HS 4K or XAVC S 4K at 23.98p only. With --no-screen only the first four.
@@ -30,11 +43,11 @@ ZV-E1 (26,214,400 on the A7S III), too small for the full-height frame, so the f
            also undoes everything.
   screen / screen-putback   only the two screen steps (S16, C19) or their put back (C20, S17).
 
-The closing session (apply and screen). On the A7S III the live view is glitchy (purple, lower part black) whenever movie
-mode is entered from stills after the apply; a read-only dump session taken in movie mode, or the start of a recording,
-corrects it until the next switch from stills. Whether the ZV-E1 does the same is not known. So the script ends by asking
-for movie mode (the Still/Movie/S&Q button; the ZV-E1 has no mode dial) and an unplug and replug, and runs the read-only
-dump itself. Nothing is written in that session.
+The closing session (apply and screen, with --movie-check). On the A7S III the live view is glitchy (purple, lower part black)
+whenever movie mode is entered from stills after the apply; a read-only dump session taken in movie mode, or the start of a
+recording, corrects it until the next switch from stills. Whether the ZV-E1 does the same is not known. With --movie-check the
+script ends by asking for movie mode (the Still/Movie/S&Q button; the ZV-E1 has no mode dial) and an unplug and replug, and runs
+the read-only dump itself. Nothing is written in that session.
 
 THE 4224x2816 STATE (2026-11-28, built and emulated, NOT RUN ON A CAMERA; the A7S III kit's state on this body): the central 4224 x 2816
 of the sensor's 4240 x 2832, pixel for pixel (8 columns and 8 rows left out at each edge; a 4240-wide picture is refused by the camera's
@@ -53,7 +66,8 @@ The three states share sites: put one back (or pull the battery for 10 seconds) 
 camera holding another writes nothing and says so.
 
 Rules it keeps:
-- It starts only if the newest saved read-only check of this kit says VERDICT READY.
+- An apply writes nothing unless the read-only check of this kit says VERDICT READY: the check in the same USB connection (default), or
+  with --replug the newest saved check.
 - It stops at the first step that does not end in DONE or NOTHING TO DO, and says what state that leaves.
 - Each step is one pinned library; the runner (zv_run.py) refuses any other bytes.
 Nothing is written to a firmware file or to the camera's settings. What is written lives in the running camera's
@@ -68,7 +82,9 @@ battery out for 10 seconds. Putback clears the encoder side in the same power-on
 apply has been tried.
 """
 import argparse
+import contextlib
 import json
+import platform
 import subprocess
 import sys
 import time
@@ -221,6 +237,154 @@ def step_outcome():
     return None, None
 
 
+# ------------------------------------------------------------------ every step in ONE USB session (one_session.py, 2026-11-29)
+
+CHECK_HEADER = "zvread zvread_v3 check for ZV-E1 2.02; read-only"
+CHECK_WHAT = "the read-only check (zvread_v3): identity and every site stock or target; nothing written"
+ALSO_OK = (("L14", "NOTHING WRITTEN"),)              # L14 writes nothing while a movie buffer is open (as the replug loop accepts it)
+L14_NOTE = ("Step L14 wrote nothing: a movie buffer is open. Every other step is put back; the raw write buffer keeps the larger size",
+            "(the A7S III's, which stock movie modes use as well) until the next cold boot (battery out for 10 seconds).")
+
+
+def check_ok(facts):
+    """The READY gate, read from the check made in the same connection exactly as last_check() reads a saved one: this helper's header,
+    VERDICT READY (a stock preflight or a coherent applied state, zv_run.coherent_state), and no identity line differing."""
+    s3 = facts.get("s3") or {}
+    ok = bool(facts.get("header_ok") and s3.get("header") == CHECK_HEADER and s3.get("ready") is True and not s3.get("identity_differs"))
+    return ok, s3.get("verdict", "no verdict")
+
+
+def simulated_check_text():
+    """A READY answer of the read-only check, for the SIMULATED camera only: a stock zvread_v3 check of a 2.02 camera (every identity
+    file and page the same, every coprocessor, libmpr and av-cam site stock, every guard the same), built from the kit's own tables the
+    way tests/test_readonly_preflight.py builds one, and read by the kit's own strict check_result. This computer (and the phone) has no
+    emulator, and zv_run's canned answer cannot say READY by design; the real camera answers with the pinned helper's own result."""
+    spec = zv_run.expected()
+    design = json.loads((HERE.parents[1] / "modding" / "designs" / "ogfile2560_hs_s_zv_v2.json").read_text(encoding="utf8"))
+    rows = [CHECK_HEADER]
+    for name, digest in spec["id_files"].items():
+        rows += ["file %s path %s mapped 0x1000" % (name, name), "  bytes 4096 sha256 %s  SAME as the 2.02 update" % digest]
+    rows += ["page %s sha256 %s  SAME as the 2.02 update" % (addr, digest) for addr, digest in spec["id_pages"].items()]
+    rows += ["site %s %s len %d  STOCK" % (s["name"], s["address"], s["length"]) for s in spec["cp_sites"]]
+    rows += ["%s bytes %s  STOCK" % (("lm %s at 0x1000" if s["binary"] == "libmpr.so" else "av %s") % s["file_off"], s["old"]) for s in design["patches"]]
+    rows += ["guard %s 0x1000 len 16  SAME" % g for g in spec["av_guards"]]
+    return ("\n".join(rows + ["VERDICT READY (stock preflight)", "== done"]) + "\n").encode()
+
+
+@contextlib.contextmanager
+def simulated_check():
+    """While the engine runs the plan on the simulated camera: the check library's simulated result is simulated_check_text(), as
+    fx2_batch.py does on the FX2 (also where Unicorn is installed: the map's emulated zvread helper predates the v3 preflight and does not
+    give a coherent READY; the camera's own check decides in a live session). zv_run.use() hands zv_run.run_helper to the runner at each
+    step; the runner calls it only for the simulated camera, never for a real one."""
+    real = zv_run.run_helper
+
+    def helper(data):
+        if zv_run.WHICH == "check":
+            return simulated_check_text(), "replayed"
+        return real(data)
+    zv_run.run_helper = helper
+    try:
+        yield
+    finally:
+        zv_run.run_helper = real
+        if zv_run.R.run_helper is helper:
+            zv_run.R.run_helper = real
+
+
+def engine(name="one_session"):
+    """one_session.py and this kit's adapter (KitAdapter: steps are zv_run's keys, "check" its read-only check)."""
+    import one_session as osn
+    return osn, osn.KitAdapter(zv_run.R, c, zv_run, also_ok=ALSO_OK, check_ok=check_ok, name=name)
+
+
+def plan_for(steps, applying):
+    """The steps of one session: an apply (or screen) starts with the read-only check, the READY gate in the same connection."""
+    return (("check",) if applying else ()) + tuple(steps)
+
+
+def offline(mode, plan, one):
+    """--dry-run or --selftest of each step (zv_run.py), then (one session) the whole plan as ONE session on the simulated camera."""
+    for k in plan:
+        say()
+        say("--- %s, %s:" % (k, "what the session would send" if mode == "--dry-run" else "its self-test on the simulated camera"))
+        r = subprocess.run([sys.executable, "-I", "-B", str(RUNNER), k, mode], capture_output=True, text=True, encoding="utf8", errors="replace")
+        say(r.stdout.rstrip() or r.stderr.rstrip())
+        if r.returncode:
+            raise SystemExit("STOP: %s %s failed. Nothing was sent to any device." % (k, mode))
+    if one:
+        osn, ad = engine()
+        with simulated_check():
+            libs = osn.libraries(list(plan), ad)
+            good, bad = osn.selftest(list(plan), libs, ad)
+        say()
+        for line in good:
+            say("PASS  one session: " + line)
+        for line in bad:
+            say("FAIL  one session: " + line)
+        if bad:
+            raise SystemExit("STOP: the one-session self-test failed. Nothing was sent to any device.")
+        say("The %d steps in ONE session on the simulated camera: every check passed." % len(plan))
+    say()
+    say(("Dry run only" if mode == "--dry-run" else "Self-test only") + ": nothing was sent to any device.")
+
+
+def one_session_apply(what, plan, applying, new_state):
+    """Every step of the plan in ONE USB session. Returns when every step is DONE or NOTHING TO DO (L14: or NOTHING WRITTEN); otherwise
+    says what state that leaves and stops (exit code 1)."""
+    try:
+        ready = wait_for_drive(True)
+    except KeyboardInterrupt:
+        ready = False
+    if not ready:
+        raise SystemExit("The camera did not show up as a USB drive. Nothing was sent.")
+    osn, ad = engine("zv_one_session_%s" % what.replace("-", "_"))
+    say()
+    say("All %d steps in ONE USB connection (no replug)%s. Each library is the pinned one; the session stops at the first step that is"
+        % (len(plan), ", the read-only check first" if plan[0] == "check" else ""))
+    say("not DONE or NOTHING TO DO. Before it, the whole plan runs on the simulated camera, and each library passes its own refusals and self-test.")
+    with simulated_check():
+        libs = osn.libraries(list(plan), ad)
+        res = osn.run_live(list(plan), libs, ad, FIRMWARE, first_clear=last_result_sha(),
+                           record={"model": zv_run.MODEL, "form": what, "pc": {"platform": platform.platform(), "python": sys.version.split()[0]}})
+    rec = res.get("one_session") or {}
+    say()
+    for n, e in enumerate(rec.get("steps", []), 1):
+        say("Step %d (%s): %s." % (n, e.get("step"), e.get("text")))
+    if rec.get("done") == len(plan):
+        if any(e.get("step") == "L14" and e.get("text") == "NOTHING WRITTEN" for e in rec.get("steps", [])):
+            say()
+            for line in L14_NOTE:
+                say(line)
+        return
+    n = rec.get("stopped_at")
+    k = plan[n - 1] if n else None
+    text = (rec.get("steps") or [{}] * (n or 1))[(n or 1) - 1].get("text") if n else None
+    say()
+    if k is None:
+        say("STOPPED before the first step: %s. Nothing was sent." % (res.get("one_session_stop") or "see the lines above"))
+    elif k == "check":
+        say("STOPPED at the read-only check: %s. Nothing was written." % (text or res.get("one_session_stop")))
+        say("The check's report is in the session folder (check_s3_report.txt). A camera that holds another open-gate state, or part of one, is")
+        say("NOT READY: put that state back, or pull the battery for 10 seconds, switch on in stills mode, then run this again.")
+    elif k == "L13" and text == "NOTHING WRITTEN":
+        say("STOPPED at step %d (L13): nothing was written. Most likely a movie buffer is open (the camera was in movie mode since it was" % n)
+        say("switched on). Pull the battery for 10 seconds, switch on in STILLS mode, do not go into movie mode, and run the apply again.")
+        say("If it stops here again, please send the newest folders in camera_private.")
+        raise SystemExit(1)
+    else:
+        written = rec.get("done", 0) - (1 if plan[0] == "check" else 0)
+        say("STOPPED at step %d (%s): %s." % (n, k, res.get("one_session_stop") or "see the lines above"))
+        say("The %d step(s) before it are %s, the rest are not. To be sure of the camera's state: cold boot it (battery out for 10 seconds)."
+            % (written, "applied" if applying else "put back"))
+        if new_state:
+            say("(To undo the steps that passed without a cold boot: zv_apply.py %s; a step with nothing to undo says NOTHING TO DO.)" % APPLIES[what])
+        if n > 1:                                    # (with the check first, the first write is the session's second library)
+            say("If the camera does not take a second library in one session: cold boot it and run this again with --replug.")
+    say("Please send the newest folders in camera_private.")
+    raise SystemExit(1)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=sorted(STEPS))
@@ -229,8 +393,20 @@ def main():
     ap.add_argument("--no-meta", action="store_true", help="with apply or realrows: the encoder step without the MP4 header height (L19, ogfile2560_hs_s_zv_v1); with apply4224: without the MP4 header size (J19). The headers say 3840x2160 as before 2026-11-24")
     ap.add_argument("--rate300", action="store_true", help="with apply4224 or putback4224: the encoder step R19 / R20, whose 100M record settings record at 300 Mbps")
     ap.add_argument("--screen", action="store_true", help="accepted and ignored: the screen steps are part of apply and putback now")
-    ap.add_argument("--no-movie-session", action="store_true", help="with apply or screen: leave out the closing read-only session in movie mode")
+    ap.add_argument("--selftest", action="store_true", help="each step's self-test on the simulated camera, then the whole plan as one simulated session; nothing is sent")
+    ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the cable in between "
+                                                          "(and the newest SAVED check must say READY). Without it every step goes in ONE USB session, "
+                                                          "after the read-only check in the same session (since 2026-11-29)")
+    ap.add_argument("--movie-check", action="store_true", help="after an apply or screen: the closing read-only session in movie mode (off by default "
+                                                               "since 2026-11-29: on the A7S III it corrects a glitchy live view; not known to be needed here)")
+    ap.add_argument("--no-movie-check", "--no-movie-session", dest="no_movie_check", action="store_true",
+                    help="no closing read-only session (the default; accepted for the earlier launchers)")
     a = ap.parse_args()
+    if a.movie_check and a.no_movie_check:
+        raise SystemExit("--movie-check and --no-movie-check do not go together. Nothing was sent.")
+    if a.dry_run and a.selftest:
+        raise SystemExit("--dry-run and --selftest: choose one. Nothing was sent.")
+    movie = a.movie_check                            # ZV-E1: off unless asked for
     steps = STEPS[a.what]
     state = a.what in APPLIES or a.what in APPLIES.values()          # an open-gate state or its put back (not the screen steps alone)
     if a.no_screen and not state:
@@ -253,24 +429,19 @@ def main():
         p = zv_run.S3 / name
         if not p.is_file() or c.sha256(p.read_bytes()) != sha:
             raise SystemExit("%s is missing or is not the pinned build. Nothing was sent." % name)
-    say("ZV-E1 2.02, %s: %d steps" % (a.what, len(steps)))
-    for n, k in enumerate(steps, 1):
-        say("  %d. %s  %s  (library %s...)" % (n, k, zv_run.WRITE_STEPS[k][2], zv_run.WRITE_STEPS[k][1][:16]))
-    if applying and not a.no_movie_session:
+    plan = steps if a.replug else plan_for(steps, applying)
+    say("ZV-E1 2.02, %s: %d steps, %s" % (a.what, len(steps), "each in its own USB session, with a replug in between (--replug)" if a.replug else
+                                         "all in ONE USB session" + (", after the read-only check in the same session" if plan[0] == "check" else "")))
+    for n, k in enumerate(plan, 1):
+        say("  %d. %s  %s  (library %s...)" % (n, k, zv_run.WRITE_STEPS[k][2] if k in zv_run.WRITE_STEPS else CHECK_WHAT, zv_run.PINS[k][1][:16]))
+    if applying and movie:
         say("  then one read-only session (dump) in movie mode: on the A7S III it corrected the glitchy live view after the apply. Nothing is written in it.")
-    if a.dry_run:
-        for k in steps:
-            say()
-            say("--- %s, what the session would send:" % k)
-            r = subprocess.run([sys.executable, "-I", "-B", str(RUNNER), k, "--dry-run"], capture_output=True, text=True, encoding="utf8", errors="replace")
-            say(r.stdout.rstrip() or r.stderr.rstrip())
-        say()
-        say("Dry run only: nothing was sent to any device.")
-        return
+    if a.dry_run or a.selftest:
+        return offline("--dry-run" if a.dry_run else "--selftest", plan, one=not a.replug)
     chk = last_check()
-    if applying and (chk is None or not chk[1]):
-        raise SystemExit("The newest saved read-only check %s. Run the check first and get VERDICT READY. Nothing was sent."
-                         % ("does not exist" if chk is None else "(%s) does not say READY" % chk[0]))
+    if applying and a.replug and (chk is None or not chk[1]):
+        raise SystemExit("The newest saved read-only check %s. Run the check first and get VERDICT READY (or leave out --replug: the check then "
+                         "runs in the same session). Nothing was sent." % ("does not exist" if chk is None else "(%s) does not say READY" % chk[0]))
     say()
     say("This WRITES into the running camera's memory (not its firmware, not its settings).")
     if a.what == "apply4224":
@@ -301,7 +472,9 @@ def main():
         raise SystemExit("Not %s. Nothing was sent." % FIRMWARE)
     if input("Type YES to write to the camera's memory: ").strip() != "YES":
         raise SystemExit("Not confirmed. Nothing was sent.")
-    for n, k in enumerate(steps, 1):
+    if not a.replug:
+        one_session_apply(a.what, plan, applying, new_state)
+    for n, k in enumerate(steps if a.replug else (), 1):
         if not wait_for_drive(n == 1):
             raise SystemExit("The camera did not show up as a USB drive. Stopped before step %d (%s)." % (n, k))
         say()
@@ -332,16 +505,17 @@ def main():
             say("Please send the newest folders in camera_private.")
             raise SystemExit(1)
     say()
-    say("All %d steps passed (%s)." % (len(steps), a.what))
+    say("All %d steps passed (%s)%s." % (len(steps), a.what, "" if a.replug else ", in one USB connection" + (" after the read-only check" if applying else "")))
     if with_screen and applying:
         say("The screen steps: in movie mode the rear screen should now show the whole picture at 3:2, filling the 3:2 screen,")
         say("  with the focus frames where the picture is. A circle should look round.")
         say("  C2 in movie mode steps the preview: 3:2 -> 2:1 (1.33x) -> 2.25:1 (1.5x) -> 2.4:1 (1.6x) -> 3:2. The file does not change.")
         say("  While they are applied C2 does nothing else in movie mode (its Step zoom is gone there), and every 16:9 picture is shown at the chosen")
         say("  shape (other movie formats look squeezed). Please report: the screen in each state, the focus frames in each, and anything C2 does that is not this.")
-        say("  The closing session below saves a dump that reads the display tables: leave the preview at 3:2 for it.")
+        if movie:
+            say("  The closing session below saves a dump that reads the display tables: leave the preview at 3:2 for it.")
     if applying:
-        if a.no_movie_session:
+        if not movie:
             say(">>> BEFORE you unplug: switch to MOVIE mode (Still/Movie/S&Q button). Then unplug USB.")
             say("    If the live view is glitchy: start and stop a short recording, or run dump_info in movie mode.")
         else:
