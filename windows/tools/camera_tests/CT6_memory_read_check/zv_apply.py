@@ -575,7 +575,7 @@ def main():
             say("THE 4224x2816 STATE. Record a few seconds in %s first, stop, and check on a computer that the clip decodes." % ("XAVC S 4K at 25p" if pal else "XAVC HS 4K at 24p; then XAVC S 4K"))
             say("  Expected: a 4224 x 2816 file, the central 4224 x 2816 of the sensor pixel for pixel, at the record setting's bit rate%s."
                 % (" (file size over duration was 280 to 320 Mbps on the 100M settings with --rate300)" if a.rate300 else ""))
-            say("  The MP4 headers %s. DO NOT PLAY THE CLIP ON THE CAMERA: it hung the camera (seen once); use a computer. Shoot 4K only (the HD layout's plane is out of the pool's use here)."
+            say("  The MP4 headers %s. THE CAMERA CANNOT PLAY THIS SIZE (\"nicht darstellbar\"; once a play attempt hung it): use a computer. Shoot 4K only (the HD layout's plane is out of the pool's use here)."
                 % ("keep 3840x2160: MediaInfo shows the stream's 4224x2816" if a.no_meta else "say 4224x2816 (3:2); Sony's XML still says 3840x2160 16:9"))
             say("  To check every frame: contrib/zv-e1/pal4224/check_clip_bands.py CLIP.MP4 (copy the clip off the card first). Please report anything the camera says or a clip that does not decode.")
             say("  After the POWER SWITCH (no battery pull) the encoder side stays applied while the rest is stock: battery out for 10 seconds before recording.")
