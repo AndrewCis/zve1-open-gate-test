@@ -37,8 +37,11 @@ import ct6_level1_run as R  # noqa: E402
 FIRMWARE, MODEL, BUILD = "2.02", "ZV-E1", "zve1_202"
 S3 = HERE / "helper_zv"                           # this kit's folder (the name S3 is kept: zv_apply.py and the Android app share s3_apply.py's code)
 PINS = {"check": ("libJit_zv_check.so", "5d87400e682d1c06f6ffd6883c70a25806f7de378af92908c92fc756a7052858"),
-        "dump": ("libJit_zv_dump.so", "305e0560282a0f3042259da33c336b61a4829216b0448dfa05477e224bfd9f33")}
-LEVELS = {"check": 101, "dump": 102}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
+        "dump": ("libJit_zv_dump.so", "305e0560282a0f3042259da33c336b61a4829216b0448dfa05477e224bfd9f33"),
+        # the dump plus the memory manager's unit table (0x257b000..0x2581000), workspace and unit objects (0x22a2000..0x22d7000) and three pages its globals point to: which planes
+        # exist and where (zvread_o.c / zv_expected_o.h = zvread.c / zv_expected.h plus those ranges)
+        "dumpo": ("libJit_zv_dumpo.so", "7360153ff28185fda97ebb01424853415f964f09b5cfa9b612d3c1074b80998b")}
+LEVELS = {"check": 101, "dump": 102, "dumpo": 104}              # numbers outside the A7 IV runner's own levels: none of its level-specific code runs
 # THE WRITE STEPS. Each is one library built from the A7 IV helper's write code with this camera's tables (helper_zv/build_zv_write.sh).
 # They change the running camera's memory until a cold boot. They are run through zv_apply.py, never by a launcher of the read-only kit,
 # and the libraries are not in the published kit unless it was published with --include-write.
@@ -69,8 +72,40 @@ WRITE_STEPS = {
     # 300 Mbps. The raw write buffer step (L13 / L14) is this state's first step too.
     "H5": ("libJit_zv_H5.so", "6b6a804d5f3ba03f9f1c41ed014dcf61de006b2cfd69bfb921ac705ca0aee08e", "apply the sensor-side design ogh2816_zv_v1 (ogsq_zv_v2's sensor cells; the two records with a first stage of 2832 rows passed one to one; stored record 27/32)"),
     "H6": ("libJit_zv_H6.so", "461e1113f775c58515ed21a37e29b9b770a7338d45bc9335249fd9f3111165d1", "put back the sensor-side design ogh2816_zv_v1"),
+    # PAL 25p (drive mode 0x820; a PAL camera has no 4K 24p): the 4224 sensor side for that mode (contrib/zv-e1/pal4224/build_pal25_4224.py). A 59.94 camera
+    # refuses it: its 0x820 record holds neither the stock nor the new bytes.
+    "X5": ("libJit_zv_X5.so", "763cc3d84c85bbf23438508c6d0b4e3b09c3f9553a9d0e011d16339f79f04e70", "apply the sensor-side design ogsq_zv_pal25a_v1 (PAL 25p default design for drive mode 0x820 AND its SteadyShot Active mode 0x2820: the same cells one table row further, the stored record of each)"),
+    "X6": ("libJit_zv_X6.so", "9ef01cfd7da0eafea59af509237d842128e511489be8e21bc5d3134f0a1f3b31", "put back the sensor-side design ogsq_zv_pal25a_v1"),
+    "P5": ("libJit_zv_P5.so", "09241d06c857047279e4e5e372e3e7e7221a3956f23fac74ce7459aa704a7a37", "apply the sensor-side design ogsq_zv_pal25_v1 (PAL 25p, drive mode 0x820: the default state's 3840 x 2560 design for a PAL camera, contrib/zv-e1/pal25; the 0x820 stored record of the 50 Hz table)"),
+    "P6": ("libJit_zv_P6.so", "90911e460fc47954644921df94ca15dcddd1a93ef3d7ec8e26468fc92aa4aa42", "put back the sensor-side design ogsq_zv_pal25_v1"),
+    "Q5": ("libJit_zv_Q5.so", "62b93d4d68a77f8a08dcbcc91074c96ff603adf899292914b2b71172890321da", "apply the sensor-side design ogh2816_zv_pal25_v1 (PAL 25p, drive mode 0x820: the PAL 25p design's rows, the two 4224 records, the 0x820 stored record of the 50 Hz table)"),
+    "Q6": ("libJit_zv_Q6.so", "0b849315bf46db38fbe2ba51f03eb07a55715367827b33055127d20ec7f6fb28", "put back the sensor-side design ogh2816_zv_pal25_v1"),
     "D16": ("libJit_zv_D16.so", "c060a33502aa937c356f781649b7e5233ad26aedf6a61720132ca428794b2100", "apply the output planes dmm7slot_zv_v1 (ten words: seven 4K planes of 14,942,208 bytes, as the FX6 kit's memory step)"),
     "D17": ("libJit_zv_D17.so", "42aecaae208ab5592fa853a43fdcd61d40f8cbcdda3bde8d0287d49e47a51c3d", "put back the output planes dmm7slot_zv_v1"),
+    # E, F and G are variants of the output planes that FAILED on a camera (see zv_apply.py: "The output planes (N16)"): no state uses them, they are kept for
+    # contrib/zv-e1/pal4224/verify_libs.py, which explains each failure from the layout geometry. N16 is the one in use.
+    # E: D with the HD layout's plane left alone (dmm7slot_zv_v2, nine words): D16 leaves the HD layout 0x29 884,736 bytes over its parent, which may be what blacks the picture.
+    "E16": ("libJit_zv_E16.so", "05bb3d99b871898a1d2d328058a196d841489bf522fafe7a123738ab05ca1a23", "apply the output planes dmm7slot_zv_v2 (nine words: the 4K layout's seven planes of 14,942,208 bytes and the eighth out of the pool; the HD layout's plane stays)"),
+    "E17": ("libJit_zv_E17.so", "75f4b78f6f5e84bbc0738c025c043c906608c81381aa0a568bf970d22ba66d88", "put back the output planes dmm7slot_zv_v2"),
+    # F: D without the HD layout's enlarged plane and with that plane taken out of the pool (dmm7slot_zv_v3, eleven words). E16 left the HD layout's old-size plane (13,271,040 bytes)
+    # in the pool; it comes first in the table, so the first plane of the ring of nine was that one: one frame in nine had its last 160 rows wrong (measured on a ZV-E1 clip).
+    "F16": ("libJit_zv_F16.so", "4207c1fa54ba72c599757decca5bdb702b65e1a4a66b1bb40a35db7ae56efa80", "apply the output planes dmm7slot_zv_v3 (eleven words: the 4K layout's seven planes of 14,942,208 bytes, and its eighth and the HD layout's plane out of the pool)"),
+    "F17": ("libJit_zv_F17.so", "95ac033d2a4f70d95ed23b42f11d1033542ecb19b20a822aa1c243a1e8b6af13", "put back the output planes dmm7slot_zv_v3"),
+    # G: D with the HD layout's plane enlarged only as far as its block holds, 14,053,376 bytes (dmm7slot_zv_v4, ten words as D). The old plane covers 2662.4 of the 2816 rows (garbage from row 2662 in every
+    # bad frame of two clips), so the picture needs about 14,036,600 bytes; D16's 14,942,208 put the HD block 884,736 bytes over its parent (black picture), E16 left the old plane (band), F16 removed it (restart).
+    "G16": ("libJit_zv_G16.so", "dbc856626073d44eaa1357ddfc8316be7f122de1282b10a119cb37a6363f0a67", "apply the output planes dmm7slot_zv_v4 (ten words: the 4K layout's seven planes of 14,942,208 bytes, the eighth out of the pool, the HD layout's plane of 14,053,376 bytes)"),
+    "G17": ("libJit_zv_G17.so", "dc0b5313cf972dda905692ea4ef1a57667197223c59751da41d678a6bc88f61a", "put back the output planes dmm7slot_zv_v4"),
+    # N: D with the HD block's last 3f6 slot turned into an 8 KB spacer (dmm7slot_zv_v5, twelve words). G16 (HD plane declared 14,053,376) left the garbage band at row 2662 unchanged: the HD plane
+    # sits at the end of its block, 14,057,472 bytes from the block's end (= 2662.4 rows at 5,280 bytes), and the rest of the picture runs into the 4K block. The 28 slots before it are never used
+    # in 4K movie mode; one fewer gives the plane 17,367,040 bytes of room.
+    "N16": ("libJit_zv_N16.so", "455a1d8ad45d5df89f413767a244e5eccd1109fc59715aa0359927392510b8a1", "apply the output planes dmm7slot_zv_v5 (twelve words: D16's ten and the HD block's last 3f6 slot turned into an 8 KB spacer, so the HD plane has room for the whole picture)"),
+    "N17": ("libJit_zv_N17.so", "a50031153a81391064a4f0351e4b3ee7fd253fbbe59da469b57ea5c88d823d22", "put back the output planes dmm7slot_zv_v5"),
+    # A / B: the 4224 sensor side for the normal 4K mode AND its SteadyShot Active mode (contrib/zv-e1/pal4224/build_active.py): A = PAL (0x820 + 0x2820), B = NTSC (0x8c0 + 0x28c0).
+    # The Active mode's rows are the normal mode's rows (timing and geometry apart), so it gets the same cells one table row further, and its own stored record.
+    "A5": ("libJit_zv_A5.so", "0c72486a939369851beac05b51e4466a33ac887c98a717c6ea8d89489c24d6fc", "apply the sensor-side design ogh2816_zv_pal25a_v1 (PAL 25p: drive mode 0x820 and its SteadyShot Active mode 0x2820; 40 sites and two stored records)"),
+    "A6": ("libJit_zv_A6.so", "2a8e60cea8e2b9823a8446f07b1c0e3764bc2fcc337b248704f36ff04c2515f5", "put back the sensor-side design ogh2816_zv_pal25a_v1"),
+    "B5": ("libJit_zv_B5.so", "d41c79fe337e9d10938f41419a96e71c1d783060e83a2c5e757c4b13d60f98be", "apply the sensor-side design ogh2816_zv_a_v1 (NTSC 24p: drive mode 0x8c0 and its SteadyShot Active mode 0x28c0; 40 sites and two stored records)"),
+    "B6": ("libJit_zv_B6.so", "e31e3ca04cbcf06fdd5b4696e72eb8c6fd0f485e3cc6f3ada8fd4a6f3958ceb2", "put back the sensor-side design ogh2816_zv_a_v1"),
     "K16": ("libJit_zv_K16.so", "13bb3ad7df0fd96bd8152619f366ffaedccd7c4dafdbf8e2e75865a77f9dc89f", "apply the output size outsz4224_zv_v1 (one word: 4224 x 2816)"),
     "K17": ("libJit_zv_K17.so", "f21e37c2c77fb9cd39d395150224774ce1cbb4427ac9144cc9dc7c81e463e738", "put back the output size outsz4224_zv_v1"),
     "K19": ("libJit_zv_K19.so", "7626f34713cf03abac1ed524eb3787c01a220d8ecb287bfa6f4b29cf3e16edae", "apply the encoder-side design ogfile4224_zv_v1 (205 + 13 sites: 4224 x 2816 on both encoder cores, and the MP4 header size)"),
@@ -80,7 +115,7 @@ WRITE_STEPS = {
     "R20": ("libJit_zv_R20.so", "5322e518f3a01b9b68ec97aa005a70831d8d16ddec5534b8e07f47312b6cee31", "put back the encoder-side design ogfile4224r300_zv_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000, "Q": 1100, "P": 1200, "E": 1300, "F": 1400, "G": 1500, "N": 1600, "A": 1700, "B": 1800, "X": 1900}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 FIT_4224 = [4240, 2816, 8, 0, 4224, 2816, 0, 0, 0, 0]   # the second scaler's block in the 4224x2816 state (build/build_og_zv_native.py, the firmware's own fit)
 

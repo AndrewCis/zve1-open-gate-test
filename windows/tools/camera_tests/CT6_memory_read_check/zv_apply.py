@@ -5,9 +5,11 @@ restarted on entering movie mode. This version adds that step, L13, first.)
   python zv_apply.py apply    [--no-screen] [--no-meta] [--dry-run]
   python zv_apply.py putback  [--no-screen] [--dry-run]
   python zv_apply.py screen | screen-putback  [--dry-run]
-  python zv_apply.py apply4224   [--no-screen] [--no-meta | --rate300] [--dry-run]     the 4224x2816 state (NOT RUN ON A CAMERA YET)
-  python zv_apply.py putback4224 [--no-screen] [--rate300] [--dry-run]
-  python zv_apply.py realrows | realrows-putback [--no-screen] [--no-meta] [--dry-run]  its first half alone, into the proven 3840x2560 file
+  python zv_apply.py apply4224   [--no-screen] [--no-meta | --rate300] [--active] [--dry-run]     the 4224x2816 state on an NTSC (59.94) camera's 4K 24p (not run on an NTSC camera yet)
+  python zv_apply.py putback4224 [--no-screen] [--rate300] [--active] [--dry-run]
+  python zv_apply.py apply4224pal25 | putback4224pal25  (same options)   the 4224x2816 state on a PAL camera's 4K 25p: RECORDS CLEAN CLIPS (2026-11-28 / 29, one PAL ZV-E1, SteadyShot Off, Standard, Active, Dynamic Active)
+  python zv_apply.py realrows | realrows-putback [--no-screen] [--no-meta] [--active] [--dry-run]  its first half alone, into the proven 3840x2560 file
+  python zv_apply.py realrowspal25 | putbackrealrowspal25  (same options)   the same on a PAL camera's 25p (a 3840x2560 clip from 4224x2816 real rows: tested)
   every form also takes --selftest, --replug, --movie-check (below)
 
 ONE USB CONNECTION (since 2026-11-29). Every step of a form goes to the camera in ONE service session (one_session.py, the engine the A7 IV
@@ -49,20 +51,28 @@ recording, corrects it until the next switch from stills. Whether the ZV-E1 does
 script ends by asking for movie mode (the Still/Movie/S&Q button; the ZV-E1 has no mode dial) and an unplug and replug, and runs
 the read-only dump itself. Nothing is written in that session.
 
-THE 4224x2816 STATE (2026-11-28, built and emulated, NOT RUN ON A CAMERA; the A7S III kit's state on this body): the central 4224 x 2816
-of the sensor's 4240 x 2832, pixel for pixel (8 columns and 8 rows left out at each edge; a 4240-wide picture is refused by the camera's
-scaler, whose two units each need a width that is a multiple of 32).
-  apply4224  five steps, then the two screen steps: L13 raw write buffer size (as in apply), D16 output planes (dmm7slot_zv_v1: the planes
-             of the 4K layout grow from 13,271,040 to 14,942,208 bytes, as the FX6 kit's memory step), H5 sensor side with the first stage
-             passed one to one (ogh2816_zv_v1: ogsq_zv_v2's sensor cells; front end 4240 x 2816; sampling ratio 27/32), K16 output size
-             4224 x 2816 (outsz4224_zv_v1), K19 encoder side on both encoder cores and the MP4 header size (ogfile4224_zv_v1).
-             --no-meta: J19 instead of K19 (the MP4 headers keep 3840x2160). --rate300: R19 instead of K19 (the 100M record
-             settings record at 300 Mbps; use a V60 / V90 card).
-  putback4224  the reverse: C20, S17, K20 (R20 with --rate300), K17, H6, D17, L14.
+THE 4224x2816 STATE: the central 4224 x 2816 of the sensor's 4240 x 2832, pixel for pixel (8 columns and 8 rows left out at each edge; a 4240-wide picture is refused by
+the camera's scaler, whose two units each need a width that is a multiple of 32). Run on one PAL ZV-E1 on 2026-11-28 / 29: XAVC S 4K 25p, 300 Mbps setting, SteadyShot Off (60 s,
+1,524 frames), Standard, Active and Dynamic Active: every frame decoded clean (no dropped frames), and apply -> record -> put back -> apply -> record on one power-on works.
+  apply4224  five steps, then the two screen steps: L13 raw write buffer size (as in apply), N16 output planes (dmm7slot_zv_v5, see below), H5 sensor side with the first
+             stage passed one to one (ogh2816_zv_v1: ogsq_zv_v2's sensor cells; front end 4240 x 2816; sampling ratio 27/32), K16 output size 4224 x 2816 (outsz4224_zv_v1),
+             K19 encoder side on both encoder cores and the MP4 header size (ogfile4224_zv_v1).
+             --no-meta: J19 instead of K19 (the MP4 headers keep 3840x2160). --rate300: R19 instead of K19 (the 100M record settings record at 300 Mbps; use a V60 / V90 card).
+             --active: B5 / B6 for H5 / H6: the sensor step also covers the SteadyShot Active mode 0x28c0 (see below).
+  putback4224  the reverse: C20, S17, K20 (R20 with --rate300), K17, H6, N17, L14. With the camera in stills mode (L14 needs no open movie buffer) the camera is then back at stock
+             without a battery pull (read-only check: VERDICT READY).
+  apply4224pal25 | putback4224pal25   the same on a PAL camera: its 4K is 25p (drive mode 0x820), not the 24p (0x8c0) that H5 patches, and a PAL camera's stored records hold the 50 Hz table.
+             The sensor step is A5 / A6 (ogh2816_zv_pal25a_v1): the PAL 25p design's cells (contrib/zv-e1/pal25) with the 4224 picture records, for 0x820 AND its SteadyShot Active
+             mode 0x2820 (Active and Dynamic Active), with the stored record of each from the camera's own calculator. A 59.94 camera makes it refuse; H5 refuses a PAL camera.
   realrows   L13, H5, L16, M19 and the screen steps: the new sensor side alone, with the proven 3840x2560 output size and encoder side.
              The file is 3840 x 2560 as in the default state, made from 4224 x 2816 real pixels at scale 1.1 both ways (the default
-             state squeezes the rows to 2,392 first). It is the smaller test: only H5 is new in it. realrows-putback undoes it.
-The three states share sites: put one back (or pull the battery for 10 seconds) before applying another. A step of one state on a
+             state squeezes the rows to 2,392 first). realrows-putback undoes it. realrowspal25: the same on a PAL camera (Q5 / Q6, drive mode 0x820; tested).
+The output planes (N16): the camera's picture is written into planes of the memory manager (key 0x3f1) at 1.25 bytes per pixel, so 4224 x 2816 needs 14,868,480 bytes, and the
+ring needs 8 such planes. The 4K layout's block holds 7 (14,942,208 bytes each; the eighth leaves the pool); the 8th is the HD layout's plane, which sits at the END of its block
+behind 28 slots of 3,317,760 bytes, with only 14,057,472 bytes between its start and the block's end (D16 enlarged it past the block's budget: black picture, issue 13; E16 and G16
+left or sized it so that rows 2662 to 2815 of one frame in nine ran into the 4K block). N16 turns the last of those slots (never allocated in 4K movie mode) into an 8 KB spacer, so the
+plane has 17.4 MB of room. contrib/zv-e1/pal4224/verify_libs.py runs the pinned libraries on a model of the camera's RAM and checks this geometry.
+The states share sites: put one back (or pull the battery for 10 seconds) before applying another. A step of one state on a
 camera holding another writes nothing and says so.
 
 Rules it keeps:
@@ -98,10 +108,17 @@ import zv_run  # noqa: E402
 
 FIRMWARE = zv_run.FIRMWARE
 STEPS = {"apply": ("L13", "L5", "L16", "M19"), "putback": ("M20", "L17", "L6", "L14"), "screen": ("S16", "C19"), "screen-putback": ("C20", "S17"),
-         # the 4224x2816 state (the two memory steps first) and its first half alone into the 3840x2560 file
-         "apply4224": ("L13", "D16", "H5", "K16", "K19"), "putback4224": ("K20", "K17", "H6", "D17", "L14"),
-         "realrows": ("L13", "H5", "L16", "M19"), "realrows-putback": ("M20", "L17", "H6", "L14")}
-APPLIES = {"apply": "putback", "apply4224": "putback4224", "realrows": "realrows-putback"}     # the open-gate states and their put backs
+         # the 4224x2816 state (the two memory steps first), NTSC and PAL, and its first half alone into the 3840x2560 file
+         "apply4224": ("L13", "N16", "H5", "K16", "K19"), "putback4224": ("K20", "K17", "H6", "N17", "L14"),
+         "apply4224pal25": ("L13", "N16", "A5", "K16", "K19"), "putback4224pal25": ("K20", "K17", "A6", "N17", "L14"),
+         "realrows": ("L13", "H5", "L16", "M19"), "realrows-putback": ("M20", "L17", "H6", "L14"),
+         "realrowspal25": ("L13", "Q5", "L16", "M19"), "putbackrealrowspal25": ("M20", "L17", "Q6", "L14"),
+         # the default state (3840x2560, the rows squeezed to 2,392 first) for a PAL camera: P5 is the PAL counterpart of L5 (contrib/zv-e1/pal25)
+         "applypal25": ("L13", "P5", "L16", "M19"), "putbackpal25": ("M20", "L17", "P6", "L14")}
+APPLIES = {"apply": "putback", "apply4224": "putback4224", "apply4224pal25": "putback4224pal25", "realrows": "realrows-putback", "realrowspal25": "putbackrealrowspal25", "applypal25": "putbackpal25"}     # the open-gate states and their put backs
+STATES_4224 = ("apply4224", "apply4224pal25")
+ACTIVE = {"H5": "B5", "H6": "B6", "Q5": "A5", "Q6": "A6", "P5": "X5", "P6": "X6"}      # --active: the sensor step that also covers SteadyShot Active
+SENSOR_STEPS = ("H5", "H6", "P5", "P6", "Q5", "Q6", "A5", "A6", "B5", "B6", "X5", "X6")
 FIT_4224 = zv_run.FIT_4224
 RUNNER = HERE / "zv_run.py"
 LISTER = HERE.parent / "CT1_usb_first_contact" / "ct1_stage2_service.py"
@@ -194,7 +211,8 @@ def movie_session(what="apply"):
     say("=" * 78)
     say("One more session, and it only READS. On the A7S III it is what corrected the glitchy live view after the apply.")
     say(">>> 1. Unplug the USB cable.")
-    say(">>> 2. Press the Still/Movie/S&Q button until the camera is in MOVIE mode (File Format XAVC HS 4K or XAVC S 4K, 24p).")
+    fps = "25p" if what.endswith("pal25") else "24p"
+    say(">>> 2. Press the Still/Movie/S&Q button until the camera is in MOVIE mode (File Format XAVC HS 4K or XAVC S 4K, %s)." % fps)
     say(">>>    Look at the rear screen for five seconds and remember it: right, or glitchy?")
     say(">>> 3. Plug the USB cable in again, still in MOVIE mode.")
     say(">>> Do NOT switch the camera off: the power switch puts back only part of the state (the encoder side stays).")
@@ -216,13 +234,13 @@ def movie_session(what="apply"):
         say("If the live view is glitchy: start and stop a short recording, or run dump_info in movie mode.")
         return
     column = ((f.get("decoded") or {}).get("sensor_registers") or {}).get("closest_column")
-    if column != 1:                                  # the open-gate 4K 24p mode runs sensor register column 1
-        say("NOTE: before this session the sensor was not in the open-gate 4K 24p mode (register column %s, not 1)." % column)
-        say("      Was the camera in movie mode, at 4K 24p, when you plugged it in? If not: unplug, switch to movie mode, replug, and run dump_info.")
-    if what in ("apply4224", "realrows"):
+    if column != 1:                                  # the open-gate 4K mode runs sensor register column 1
+        say("NOTE: before this session the sensor was not in the open-gate 4K %s mode (register column %s, not 1)." % (fps, column))
+        say("      Was the camera in movie mode, at 4K %s, when you plugged it in? If not: unplug, switch to movie mode, replug, and run dump_info." % fps)
+    if what in STATES_4224 or what.startswith("realrows"):
         blk = ((((f.get("decoded") or {}).get("scaler_state") or {}).get("second_scaler_block")) or {}).get("words")
         say("The second scaler's block reads %s; this state as designed: %s (4224 x 2816 from column 8, scale %s)."
-            % (blk, FIT_4224, "1" if what == "apply4224" else "1.1 into 3840 x 2560"))
+            % (blk, FIT_4224, "1" if not what.startswith("realrows") else "1.1 into 3840 x 2560"))
         say("NOT READY in the lines above is expected here: this read-only helper compares with the default state's bytes.")
         say("Each step of the apply checked its own bytes. Before another apply: battery out for 10 seconds, then check_readonly.")
     say(">>> Unplug USB now. The live view should be right.")
@@ -379,6 +397,12 @@ def one_session_apply(what, plan, applying, new_state):
             % (written, "applied" if applying else "put back"))
         if new_state:
             say("(To undo the steps that passed without a cold boot: zv_apply.py %s; a step with nothing to undo says NOTHING TO DO.)" % APPLIES[what])
+        if k in ("L5", "H5", "B5") and text == "NOTHING WRITTEN":
+            say("The sensor step wrote nothing. One cause: the camera is set to PAL (Setup, NTSC/PAL Selector). Its 4K is 25p (drive mode 0x820), not")
+            say("the 24p (0x8c0) these steps patch, and its stored records hold the 50 Hz table, so this step finds a record that is neither the stock")
+            say("nor its own target. If so, use the PAL launchers (open_gate_apply_4224x2816_pal25, or open_gate_test_real_rows_pal25 for the 3840x2560")
+            say("file). On a PAL camera, zv_apply.py putback4224pal25 --no-screen undoes the steps that passed (the others say NOTHING TO DO); the")
+            say("plain put back stops at its sensor step there. Do not switch the camera between NTSC and PAL to test: that can ask to format the card.")
         if n > 1:                                    # (with the check first, the first write is the session's second library)
             say("If the camera does not take a second library in one session: cold boot it and run this again with --replug.")
     say("Please send the newest folders in camera_private.")
@@ -392,6 +416,7 @@ def main():
     ap.add_argument("--no-screen", action="store_true", help="with the apply or the put back of a state: only the open-gate steps, without the two screen steps")
     ap.add_argument("--no-meta", action="store_true", help="with apply or realrows: the encoder step without the MP4 header height (L19, ogfile2560_hs_s_zv_v1); with apply4224: without the MP4 header size (J19). The headers say 3840x2160 as before 2026-11-24")
     ap.add_argument("--rate300", action="store_true", help="with apply4224 or putback4224: the encoder step R19 / R20, whose 100M record settings record at 300 Mbps")
+    ap.add_argument("--active", action="store_true", help="with apply4224, putback4224, realrows or their put back: the sensor step that also covers the SteadyShot Active mode (B5 / B6 for H5 / H6, A5 / A6 for Q5 / Q6; the PAL 4224 state has A5 already). Not run on an NTSC camera yet")
     ap.add_argument("--screen", action="store_true", help="accepted and ignored: the screen steps are part of apply and putback now")
     ap.add_argument("--selftest", action="store_true", help="each step's self-test on the simulated camera, then the whole plan as one simulated session; nothing is sent")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the cable in between "
@@ -413,7 +438,9 @@ def main():
         raise SystemExit("--no-screen goes with the apply or the put back of a state. Nothing was sent.")
     if a.no_meta and a.what not in APPLIES:
         raise SystemExit("--no-meta goes with apply, apply4224 or realrows (the put back's M20 / K20 puts back either encoder step). Nothing was sent.")
-    if a.rate300 and (a.what not in ("apply4224", "putback4224") or a.no_meta):
+    if a.active and a.what in ("apply", "putback", "screen", "screen-putback"):
+        raise SystemExit("--active goes with apply4224, putback4224, realrows or their put back (the sensor step). Nothing was sent.")
+    if a.rate300 and (a.what not in ("apply4224", "putback4224", "apply4224pal25", "putback4224pal25") or a.no_meta):
         raise SystemExit("--rate300 goes with apply4224 or putback4224, and not with --no-meta. Nothing was sent.")
     with_screen = not a.no_screen
     if state and with_screen:
@@ -422,8 +449,13 @@ def main():
         steps = tuple({"M19": "L19", "K19": "J19"}.get(k, k) for k in steps)
     if a.rate300:
         steps = tuple({"K19": "R19", "K20": "R20"}.get(k, k) for k in steps)
+    if a.active:
+        steps = tuple(ACTIVE.get(k, k) for k in steps)
     applying = a.what in APPLIES or a.what == "screen"
-    new_state = a.what in ("apply4224", "realrows")
+    new_state = a.what in STATES_4224 or a.what == "applypal25" or a.what.startswith("realrows") and applying
+    sensor = next((k for k in steps if k in SENSOR_STEPS), None)
+    pal = a.what.endswith("pal25")
+    fps = "25p (25.00p)" if a.what.endswith("pal25") else "24p (23.98p)"
     for k in steps:                                  # every library must be the pinned one before anything starts
         name, sha, _ = zv_run.WRITE_STEPS[k]
         p = zv_run.S3 / name
@@ -444,13 +476,25 @@ def main():
                          "runs in the same session). Nothing was sent." % ("does not exist" if chk is None else "(%s) does not say READY" % chk[0]))
     say()
     say("This WRITES into the running camera's memory (not its firmware, not its settings).")
-    if a.what == "apply4224":
-        say("THE 4224x2816 STATE HAS NOT RUN ON A CAMERA YET. Its raw write buffer step and its sensor cells are those of the state that records")
-        say("  on a ZV-E1; new here: the output planes (D16; the same words ran on an FX6), the first stage passed one to one (H5), the output size")
-        say("  (K16) and the encoder side on both encoder cores (%s). If the camera stops, restarts or shows no picture: that is a result too; see below."
-            % ("R19, 300 Mbps" if a.rate300 else "J19" if a.no_meta else "K19"))
+    if sensor:
+        modes = {"P5": "0x820", "P6": "0x820", "Q5": "0x820", "Q6": "0x820", "A5": "0x820 and its SteadyShot Active mode 0x2820", "A6": "0x820 and 0x2820", "X5": "0x820 and its SteadyShot Active mode 0x2820", "X6": "0x820 and 0x2820", "H5": "0x8c0", "H6": "0x8c0", "B5": "0x8c0 and its SteadyShot Active mode 0x28c0", "B6": "0x8c0 and 0x28c0"}[sensor]
+        say("%s: the sensor step (%s) is for drive mode %s, the 4K %s of a %s camera. Needed: the camera set to %s, APS-C, Proxy and S&Q off." % (
+            "PAL 25p" if pal else "NTSC 24p", sensor, modes, "25p" if pal else "24p", "PAL" if pal else "59.94 (NTSC)", "PAL" if pal else "NTSC"))
+        if sensor in ("P5", "Q5", "H5"):
+            say("  This sensor step patches the normal 4K mode only: SteadyShot Off or Standard are what it was made for (Active and Dynamic Active may run in another drive mode, per the PAL contrib's notes; --active also patches that one).")
+        else:
+            say("  SteadyShot Off, Standard, Active and Dynamic Active are covered. Record only at %s." % ("25p" if pal else "24p"))
+    if a.what in STATES_4224:
+        if pal:
+            say("THE 4224x2816 STATE on a PAL camera has recorded clean clips on one PAL ZV-E1 (2026-11-28 / 29, all four SteadyShot settings, one 60 s take).")
+        else:
+            say("THE 4224x2816 STATE HAS NOT RUN ON AN NTSC CAMERA YET. Its planes step (N16) is the one that fixed the PAL camera's black picture and band; its")
+            say("  sensor step (H5) is the NTSC twin of the PAL step that ran. If the camera stops, restarts or shows no picture: that is a result too; see below.")
+    elif a.what == "applypal25":
+        say("THE PAL 3840x2560 STATE: its sensor step (P5) is the contributed design of contrib/zv-e1/pal25, which ran once on one PAL ZV-E1 (steps L13, P5, L16, M19, S16, C19 all DONE, a 3840x2560 clip).")
+        say("  The kit has re-verified it offline against the firmware and a real PAL camera's records. SteadyShot Off or Standard only.")
     elif a.what == "realrows":
-        say("THIS TEST HAS NOT RUN ON A CAMERA YET. Only its second step (H5) is new: the raw write buffer, the output size and the encoder side are the default state's.")
+        say("THIS TEST HAS NOT RUN ON AN NTSC CAMERA YET. Only its second step (H5) is new: the raw write buffer, the output size and the encoder side are the default state's.")
     if applying:
         if not new_state:
             say("These steps have run on one ZV-E1 (2.02, 2026-11-24: 3840x2560 at 24p in XAVC HS 4K, with the MP4 headers saying 3840x2560).")
@@ -521,26 +565,24 @@ def main():
         else:
             movie_session(a.what)
         say()
-        say("Use only XAVC HS 4K or XAVC S 4K at 24p (23.98p) while it is applied: 60p gives a garbage live view and recording at 60p crashed the camera.")
+        say("Use only XAVC HS 4K or XAVC S 4K at %s while it is applied: 60p gives a garbage live view and recording at 60p crashed the camera." % fps)
         if "M19" in steps:
             say("The MP4 headers say 3840x2560 (editors open the file at 3:2 without a remux); Sony's XML in and beside the file still says 3840x2160 16:9.")
             say("After the POWER SWITCH (no battery pull) the sensor side was stock but the encoder side and the header height stayed at 2560:")
             say("a 4K clip then came out 3840x2560 with the 16:9 picture letterboxed, and 60p crashed the camera. So after switching off and on:")
             say("battery out for 10 seconds before recording. (open_gate_putback is tried only without a power switch in between.)")
-        if a.what == "apply4224":
-            say("THE 4224x2816 STATE. Record a few seconds in XAVC HS 4K at 24p first, stop, and check that the clip plays on a computer; then XAVC S 4K.")
+        if a.what in STATES_4224:
+            say("THE 4224x2816 STATE. Record a few seconds in %s first, stop, and check on a computer that the clip decodes." % ("XAVC S 4K at 25p" if pal else "XAVC HS 4K at 24p; then XAVC S 4K"))
             say("  Expected: a 4224 x 2816 file, the central 4224 x 2816 of the sensor pixel for pixel, at the record setting's bit rate%s."
-                % (" (300 Mbps on the 100M settings)" if a.rate300 else ""))
-            say("  The MP4 headers %s. The camera will probably not play the clip itself."
+                % (" (file size over duration was 280 to 320 Mbps on the 100M settings with --rate300)" if a.rate300 else ""))
+            say("  The MP4 headers %s. THE CAMERA CANNOT PLAY THIS SIZE (\"nicht darstellbar\"; once a play attempt hung it): use a computer. Shoot 4K only (the HD layout's plane is out of the pool's use here)."
                 % ("keep 3840x2160: MediaInfo shows the stream's 4224x2816" if a.no_meta else "say 4224x2816 (3:2); Sony's XML still says 3840x2160 16:9"))
-            say("  Please report: does it record and stop by itself; the clip (or MediaInfo's text); whether some frames have a band of wrong rows at the")
-            say("  top or bottom (about 300 rows: a plane of the old size still in use; go to stills and back to movie, or record again, and say if it goes);")
-            say("  the live view; anything the camera says. And send camera_private.")
+            say("  To check every frame: contrib/zv-e1/pal4224/check_clip_bands.py CLIP.MP4 (copy the clip off the card first). Please report anything the camera says or a clip that does not decode.")
             say("  After the POWER SWITCH (no battery pull) the encoder side stays applied while the rest is stock: battery out for 10 seconds before recording.")
         elif a.what == "realrows":
             say("THE REAL-ROWS TEST. Record a few seconds in XAVC HS 4K at 24p. Expected: a 3840 x 2560 file as in the default state, a little")
             say("  sharper down the frame (2,816 real rows where the default state has 2,392), with 8 sensor columns and rows left out at each edge.")
-            say("  Please report: does it record; the clip; the live view; and send camera_private. If this works, apply4224 is the next test.")
+            say("  Please report: does it record; the clip; the live view; and send camera_private.")
         say("If the camera stops or restarts: do NOT pull the battery yet. Shooting mode stills, replug USB and run dump_info, then send camera_private.")
         say("To return to stock: battery out for 10 seconds.")
 

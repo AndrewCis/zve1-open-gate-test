@@ -47,6 +47,11 @@ for L in 5 6; do
   "${CC[@]}" -DLEVEL=$L '-DSITES_H="expected_sites_ogh2816_zv_v1.h"' '-DDESIGN_LABEL="ogh2816_zv_v1"' -DIMAGER=0x17f1f64UL -DCTRL_DRVPARAM=0x684U -DREC=0x170U \
     readcheck.c "$SEN" -o "$H/libJit_zv_H$L.so"
 done
+# PAL 25p (drive mode 0x820, the 4K of a PAL camera): Q = the 4224 sensor side for that mode (contrib/zv-e1/pal4224/build_pal25_4224.py writes the header).
+for L in 5 6; do
+  "${CC[@]}" -DLEVEL=$L '-DSITES_H="expected_sites_ogh2816_zv_pal25_v1.h"' '-DDESIGN_LABEL="ogh2816_zv_pal25_v1"' -DIMAGER=0x17f1f64UL -DCTRL_DRVPARAM=0x684U -DREC=0x170U \
+    readcheck.c "$SEN" -o "$H/libJit_zv_Q$L.so"
+done
 for L in 16 17; do
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_dmm7slot_zv_v1.h"' readcheck.c "$SEN" -o "$H/libJit_zv_D$L.so"
   "${CC[@]}" -DLEVEL=$L '-DWORDS_H="expected_words_outsz4224_zv_v1.h"' readcheck.c "$SEN" -o "$H/libJit_zv_K$L.so"
@@ -56,5 +61,28 @@ for L in 19 20; do
   "${CC[@]}" -DLEVEL=$L '-DMP_H="expected_mp_ogfile4224r300_zv_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_zv_R$L.so"
 done
 "${CC[@]}" -DLEVEL=19 '-DMP_H="expected_mp_ogfile4224nm_zv_v1.h"' -DAVCAM_PHYS=0x401000000UL readcheck.c -o "$H/libJit_zv_J19.so"
+# Output planes (contrib/zv-e1/pal4224/make_dmm_variants.py writes the headers expected_words_dmm7slot_zv_v2..v5.h from D16's v1): N = v5 is the one in use (the HD block's last
+# 3f6 slot becomes an 8 KB spacer, so the HD plane has room for the whole picture); E = v2 (HD plane left alone), F = v3 (HD plane out of the pool), G = v4 (HD plane enlarged to what
+# its block holds) are kept only as the variants that failed on a camera, for contrib/zv-e1/pal4224/verify_libs.py.
+for V in "E 2" "F 3" "G 4" "N 5"; do
+  set -- $V
+  for L in 16 17; do
+    "${CC[@]}" -DLEVEL=$L "-DWORDS_H=\"expected_words_dmm7slot_zv_v$2.h\"" readcheck.c "$SEN" -o "$H/libJit_zv_$1$L.so"
+  done
+done
+# PAL 25p default state (3840 x 2560): P = the sensor side for drive mode 0x820 (contrib/zv-e1/pal25, verified and installed by contrib/zv-e1/pal4224/install_pal25_default.py).
+for L in 5 6; do
+  "${CC[@]}" -DLEVEL=$L '-DSITES_H="expected_sites_ogsq_zv_pal25_v1.h"' '-DDESIGN_LABEL="ogsq_zv_pal25_v1"' -DIMAGER=0x17f1f64UL -DCTRL_DRVPARAM=0x684U -DREC=0x170U \
+    readcheck.c "$SEN" -o "$H/libJit_zv_P$L.so"
+done
+# The 4224 sensor side for the normal 4K mode AND its SteadyShot Active mode, two stored records (-DMULTI_REC; contrib/zv-e1/pal4224/build_active.py writes the headers):
+# A = PAL (0x820 + 0x2820), B = NTSC (0x8c0 + 0x28c0)
+for P in "A ogh2816_zv_pal25a_v1" "B ogh2816_zv_a_v1" "X ogsq_zv_pal25a_v1"; do
+  set -- $P
+  for L in 5 6; do
+    "${CC[@]}" -DLEVEL=$L -DMULTI_REC "-DSITES_H=\"expected_sites_$2.h\"" "-DDESIGN_LABEL=\"$2\"" -DIMAGER=0x17f1f64UL -DCTRL_DRVPARAM=0x684U -DREC=0x170U \
+      readcheck.c "$SEN" -o "$H/libJit_zv_$1$L.so"
+  done
+done
 cd "$H"
-for N in L13 L14 L5 L6 L16 L17 L19 L20 M19 M20 S16 S17 C19 C20 H5 H6 D16 D17 K16 K17 K19 K20 J19 R19 R20; do echo "$(sha256sum libJit_zv_$N.so | cut -d' ' -f1) $(stat -c %s libJit_zv_$N.so) $N"; done
+for N in L13 L14 L5 L6 L16 L17 L19 L20 M19 M20 S16 S17 C19 C20 H5 H6 P5 P6 Q5 Q6 A5 A6 B5 B6 X5 X6 D16 D17 E16 E17 F16 F17 G16 G17 N16 N17 K16 K17 K19 K20 J19 R19 R20; do echo "$(sha256sum libJit_zv_$N.so | cut -d' ' -f1) $(stat -c %s libJit_zv_$N.so) $N"; done

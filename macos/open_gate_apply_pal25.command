@@ -1,0 +1,8 @@
+#!/bin/bash
+# ZV-E1 (firmware 2.02) set to PAL: apply the default state for a PAL camera: 3840x2560 open gate at 25p (4K 25p, drive mode 0x820), file headers 3840x2560, the screen at 3:2 and the C2 preview cycle (six steps in one USB connection, the first one the raw write buffer).
+# The sensor step P5 is the contributed PAL design of contrib/zv-e1/pal25 (it ran once on one PAL ZV-E1), re-verified offline by this kit; the plain open_gate_apply is for 59.94 (NTSC) cameras and stops on a PAL camera.
+# WRITES into the camera's memory (not firmware, not settings). A cold boot (battery out for 10 seconds) returns it to stock. Put back with open_gate_putback_pal25.
+# Record only at 25p (XAVC S 4K or XAVC HS 4K); SteadyShot Off or Standard (Active uses mode 0x2820, which this step does not patch). APS-C, Proxy and S&Q off. Cold boot with the battery out before running.
+# The power switch alone can leave the encoder side at 2560 (a 4K clip then came out 3840x2560, 16:9 picture letterboxed): pull the battery before normal 4K.
+cd "$(dirname "$0")" || exit 1
+exec "$PWD/run.sh" apply applypal25 "$@"
