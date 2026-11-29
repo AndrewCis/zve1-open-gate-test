@@ -51,6 +51,14 @@ class KitStates(unittest.TestCase):
             self.assertEqual(tuple(d["stored_records"]), modes)
             self.assertEqual(len(d["patches"]), 40)
 
+    def test_the_pal_hint_after_a_stopped_sensor_step_names_things_that_exist(self):
+        # zv_apply prints this when L5 / H5 / B5 write nothing: the PAL launchers, and the PAL put back as the way to undo L13 without a cold boot
+        for name in ("open_gate_apply_4224x2816_pal25", "open_gate_test_real_rows_pal25"):
+            self.assertTrue((ROOT / "macos" / (name + ".command")).is_file(), name)
+            self.assertTrue((ROOT / "windows" / (name + ".cmd")).is_file(), name)
+        self.assertIn("L14", zv_apply.STEPS["putback4224pal25"])
+        self.assertIn("L13", zv_apply.STEPS["apply4224pal25"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -395,6 +395,12 @@ def one_session_apply(what, plan, applying, new_state):
             % (written, "applied" if applying else "put back"))
         if new_state:
             say("(To undo the steps that passed without a cold boot: zv_apply.py %s; a step with nothing to undo says NOTHING TO DO.)" % APPLIES[what])
+        if k in ("L5", "H5", "B5") and text == "NOTHING WRITTEN":
+            say("The sensor step wrote nothing. One cause: the camera is set to PAL (Setup, NTSC/PAL Selector). Its 4K is 25p (drive mode 0x820), not")
+            say("the 24p (0x8c0) these steps patch, and its stored records hold the 50 Hz table, so this step finds a record that is neither the stock")
+            say("nor its own target. If so, use the PAL launchers (open_gate_apply_4224x2816_pal25, or open_gate_test_real_rows_pal25 for the 3840x2560")
+            say("file). On a PAL camera, zv_apply.py putback4224pal25 --no-screen undoes the steps that passed (the others say NOTHING TO DO); the")
+            say("plain put back stops at its sensor step there. Do not switch the camera between NTSC and PAL to test: that can ask to format the card.")
         if n > 1:                                    # (with the check first, the first write is the session's second library)
             say("If the camera does not take a second library in one session: cold boot it and run this again with --replug.")
     say("Please send the newest folders in camera_private.")
