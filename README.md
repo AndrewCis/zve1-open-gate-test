@@ -95,6 +95,8 @@ One ZV-E1, firmware 2.02, macOS, kit version 2 (`8feaae7`): `check_readonly` sai
 | `hevc25_putback` | Puts the HEVC step back | Yes: memory only |
 | `burst80_apply` | **Stills, optional, contributed:** RAW continuous shooting at an 80 ms interval for Hi+ instead of 100 ms (`contrib/zv-e1/burst`; one PAL ZV-E1 measured 12.49 fps over 42 shots). 3 words in the coprocessor's RAM table; independent of the open-gate states. Long bursts, heat, AF and image quality not tested | **Yes: memory only** |
 | `burst80_putback` | Puts the burst interval back | Yes: memory only |
+| `dsqmenu_apply` | **Optional, new:** the menu item *De-Squeeze Display* in Display Option, stills and movie, with nine ratio choices (3:2, 2:1, 2.25:1, 2.39:1, 2.55:1 and, for a lens turned 90 degrees, 1.33x / 1.5x / 1.6x / 1.7x), which reframes the preview and can sit on a custom key (`contrib/zv-e1/dsq`). Apply an open-gate state first: its screen step is what the movie lines need. Sony's own De-Squeeze setting is never touched. Tested on one ZV-E1, set to PAL and then to NTSC: all nine choices work in stills and movie, on a custom key, and the put back leaves stock | **Yes: memory only** |
+| `dsqmenu_putback` | Puts the menu rows back (the small code block stays mapped until a cold boot; nothing runs in it). Tested: the item is gone, the custom key does nothing, and the step's own check reads stock again | Yes: memory only |
 | `open_gate_putback` | Puts the six steps back, the MP4 header height included (also after an apply with `--no-meta`) | Yes: memory only |
 | `screen_putback` | Puts the two screen steps back | Yes: memory only |
 
