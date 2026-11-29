@@ -44,27 +44,27 @@
    "text": "Put back only the two screen steps (press C2 until the screen is at 3:2 first)."
   },
   {
-   "name": "Apply 4224 x 2816 (not run on a camera)",
+   "name": "Apply 4224 x 2816, NTSC camera (not run)",
    "args": [
     "apply4224"
    ],
-   "text": "Apply the 4224x2816 state (NOT RUN ON A CAMERA YET): the central 4224x2816 of the sensor pixel for pixel, the screen at 3:2 and the C2 preview cycle."
+   "text": "Apply the 4224x2816 state (NOT RUN ON AN NTSC CAMERA YET): the central 4224x2816 of the sensor pixel for pixel, the screen at 3:2 and the C2 preview cycle."
   },
   {
-   "name": "Apply 4224 x 2816 at 300 Mbps (not run)",
+   "name": "Apply 4224 x 2816 at 300 Mbps, NTSC camera (not run)",
    "args": [
     "apply4224",
     "--rate300"
    ],
-   "text": "Apply the 4224x2816 state with the 100M record settings at 300 Mbps (NOT RUN ON A CAMERA YET). Put back with open_gate_putback_4224x2816_300mbps."
+   "text": "Apply the 4224x2816 state with the 100M record settings at 300 Mbps (NOT RUN ON AN NTSC CAMERA YET). Put back with open_gate_putback_4224x2816_300mbps."
   },
   {
-   "name": "Apply 4224 x 2816, MP4 headers 3840 x 2160 (not run)",
+   "name": "Apply 4224 x 2816, MP4 headers 3840 x 2160, NTSC camera (not run)",
    "args": [
     "apply4224",
     "--no-meta"
    ],
-   "text": "Apply the 4224x2816 state without the MP4 header size (headers stay 3840x2160; NOT RUN ON A CAMERA YET). Put back with open_gate_putback_4224x2816."
+   "text": "Apply the 4224x2816 state without the MP4 header size (headers stay 3840x2160; NOT RUN ON AN NTSC CAMERA YET). Put back with open_gate_putback_4224x2816."
   },
   {
    "name": "Put back 4224 x 2816",
@@ -82,11 +82,55 @@
    "text": "Put the 4224x2816 state applied at 300 Mbps back to stock (press C2 until the screen is at 3:2 first)."
   },
   {
-   "name": "Test: real rows into 3840 x 2560 (not run)",
+   "name": "Apply 4224 x 2816, PAL camera (25p)",
+   "args": [
+    "apply4224pal25"
+   ],
+   "text": "Apply the 4224x2816 state on a PAL camera's 4K 25p: the central 4224x2816 of the sensor pixel for pixel, the screen at 3:2 and the C2 preview cycle. Records clean clips with SteadyShot Off, Standard, Active and Dynamic Active (one PAL ZV-E1). Do not play the clip back on the camera; copy it to a computer."
+  },
+  {
+   "name": "Apply 4224 x 2816 at 300 Mbps, PAL camera",
+   "args": [
+    "apply4224pal25",
+    "--rate300"
+   ],
+   "text": "The PAL state with the 100M record settings at 300 Mbps (use a V60 / V90 card). Put back with Put back 4224 x 2816 at 300 Mbps, PAL camera."
+  },
+  {
+   "name": "Put back 4224 x 2816, PAL camera",
+   "args": [
+    "putback4224pal25"
+   ],
+   "text": "Put the PAL 4224x2816 state back to stock (press C2 until the screen is at 3:2 first). After the 300 Mbps apply use the 300 Mbps put back."
+  },
+  {
+   "name": "Put back 4224 x 2816 at 300 Mbps, PAL camera",
+   "args": [
+    "putback4224pal25",
+    "--rate300"
+   ],
+   "text": "Put the PAL 4224x2816 state applied at 300 Mbps back to stock (press C2 until the screen is at 3:2 first)."
+  },
+  {
+   "name": "Test: real rows into 3840 x 2560, PAL camera",
+   "args": [
+    "realrowspal25"
+   ],
+   "text": "The new sensor step alone on a PAL camera, with the proven 3840x2560 output and encoder steps, the screen at 3:2 and C2 (tested on one PAL ZV-E1)."
+  },
+  {
+   "name": "Put back the real-rows test, PAL camera",
+   "args": [
+    "putbackrealrowspal25"
+   ],
+   "text": "Put the PAL real-rows test back to stock (press C2 until the screen is at 3:2 first)."
+  },
+  {
+   "name": "Test: real rows into 3840 x 2560, NTSC camera (not run)",
    "args": [
     "realrows"
    ],
-   "text": "TEST (NOT RUN ON A CAMERA YET): the new sensor step alone with the proven 3840x2560 output and encoder steps, the screen at 3:2 and C2."
+   "text": "TEST (NOT RUN ON AN NTSC CAMERA YET): the new sensor step alone with the proven 3840x2560 output and encoder steps, the screen at 3:2 and C2."
   },
   {
    "name": "Put back the real-rows test",
