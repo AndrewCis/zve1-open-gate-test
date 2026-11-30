@@ -152,6 +152,20 @@
     "realrows-putback"
    ],
    "text": "Put the real-rows test back to stock (press C2 until the screen is at 3:2 first)."
+  },
+  {
+   "name": "HEVC 10-bit for XAVC S 4K 25p 100M 4:2:0 (PAL, contributed)",
+   "args": [
+    "hevc25"
+   ],
+   "text": "PAL cameras: the menu entry XAVC S 4K 25p 100M 4:2:0 8-bit records HEVC 4:2:0 10-bit. A contributed design that ran once on one PAL ZV-E1; re-checked offline here. Independent of the open-gate states (to combine with one, use the --hevc option of its apply)."
+  },
+  {
+   "name": "Put back the HEVC step",
+   "args": [
+    "hevc25-putback"
+   ],
+   "text": "Put the HEVC step back to stock."
   }
  ],
  "boxes": [
@@ -170,6 +184,14 @@
    ],
    "default": false,
    "text": "The old way: each step in its own USB connection, with an unplug and replug of the cable in between (the newest saved check must say READY). Off: the read-only check and every step in ONE connection."
+  },
+  {
+   "name": "Add the HEVC step (PAL, contributed)",
+   "args": [
+    "--hevc"
+   ],
+   "default": false,
+   "text": "With an open-gate apply or put back: also the HEVC step, in the same session. Put back an apply made with it with it ticked."
   }
  ],
  "extra": [

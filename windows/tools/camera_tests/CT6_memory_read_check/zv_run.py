@@ -61,6 +61,8 @@ WRITE_STEPS = {
     # Built with zig 0.17.1 (clang 22.1.8), not the kit's ziglang (clang 18.1.6): rebuilt with the kit's toolchain the hashes will differ.
     # Run on a ZV-E1 (2026-11-24): M19 three times, M20 once, every step DONE; clips 3840x2560 in stream, tkhd, stsd and VPRF, then 2160 after M20.
     "M19": ("libJit_zv_M19.so", "b365e57f6c85152726c66ff0bdee05cd79faf0a44e31181c268aa035109c45e9", "apply the encoder-side design ogfile2560_hs_s_zv_v2 (101 + 6 sites: v1 and the MP4 header height)"),
+    "H19": ("libJit_zv_H19.so", "974225cb7e9661ad9548c27a0d96e534cf347d1c7cf0ea159cc3a967da03caae", "apply hevc25_zv_v1 (PAL 25p: the menu entry XAVC S 4K 25p 100M 4:2:0 8-bit records HEVC 4:2:0 10-bit; 7 code words in the cave in libmpr.so's .rela.dyn and 3 hooks; independent of M19)"),
+    "H20": ("libJit_zv_H20.so", "58e091f9fdde82439cc63de3e53222d6c7f2826f7196b9ebea1719145d3c4556", "put back hevc25_zv_v1"),
     "M20": ("libJit_zv_M20.so", "997282b09c5121adae34a5633a108fde1c41f5c8fc64b565d213c14afebad311", "put back the encoder-side design ogfile2560_hs_s_zv_v2 (also after an apply of v1)"),
     "S16": ("libJit_zv_S16.so", "a82430f73be411ce2ea84ba53653d8460ad1855bf153eda83373adab82741683", "apply the screen words lcdfill_zv_v2 (the whole 3:2 picture on the 3:2 rear screen, and the focus-frame rectangles: 5 words)"),
     "S17": ("libJit_zv_S17.so", "86087137ad4e513bd3eb0fdf2a787f794f75ba2df7031c3ec53637927454876c", "put back the screen words lcdfill_zv_v2"),

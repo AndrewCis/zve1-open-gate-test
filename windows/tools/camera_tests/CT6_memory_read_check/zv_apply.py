@@ -114,8 +114,11 @@ STEPS = {"apply": ("L13", "L5", "L16", "M19"), "putback": ("M20", "L17", "L6", "
          "realrows": ("L13", "H5", "L16", "M19"), "realrows-putback": ("M20", "L17", "H6", "L14"),
          "realrowspal25": ("L13", "Q5", "L16", "M19"), "putbackrealrowspal25": ("M20", "L17", "Q6", "L14"),
          # the default state (3840x2560, the rows squeezed to 2,392 first) for a PAL camera: P5 is the PAL counterpart of L5 (contrib/zv-e1/pal25)
-         "applypal25": ("L13", "P5", "L16", "M19"), "putbackpal25": ("M20", "L17", "P6", "L14")}
+         "applypal25": ("L13", "P5", "L16", "M19"), "putbackpal25": ("M20", "L17", "P6", "L14"),
+         # XAVC S 4K 25p 100M 4:2:0 8-bit recorded as HEVC 4:2:0 10-bit (libmpr.so only; contrib/zv-e1/hevc25): on its own, or added to an open-gate apply with --hevc
+         "hevc25": ("H19",), "hevc25-putback": ("H20",)}
 APPLIES = {"apply": "putback", "apply4224": "putback4224", "apply4224pal25": "putback4224pal25", "realrows": "realrows-putback", "realrowspal25": "putbackrealrowspal25", "applypal25": "putbackpal25"}     # the open-gate states and their put backs
+HEVC_STATES = ("hevc25", "hevc25-putback")
 STATES_4224 = ("apply4224", "apply4224pal25")
 ACTIVE = {"H5": "B5", "H6": "B6", "Q5": "A5", "Q6": "A6", "P5": "X5", "P6": "X6"}      # --active: the sensor step that also covers SteadyShot Active
 SENSOR_STEPS = ("H5", "H6", "P5", "P6", "Q5", "Q6", "A5", "A6", "B5", "B6", "X5", "X6")
@@ -418,6 +421,8 @@ def main():
     ap.add_argument("--rate300", action="store_true", help="with apply4224 or putback4224: the encoder step R19 / R20, whose 100M record settings record at 300 Mbps")
     ap.add_argument("--active", action="store_true", help="with apply4224, putback4224, realrows or their put back: the sensor step that also covers the SteadyShot Active mode (B5 / B6 for H5 / H6, A5 / A6 for Q5 / Q6; the PAL 4224 state has A5 already). Not run on an NTSC camera yet")
     ap.add_argument("--screen", action="store_true", help="accepted and ignored: the screen steps are part of apply and putback now")
+    ap.add_argument("--hevc", action="store_true", help="with an open-gate apply or put back: also the HEVC step (H19 / H20: the menu entry XAVC S 4K 25p 100M 4:2:0 8-bit records HEVC 4:2:0 10-bit; "
+                                                        "it ran on a PAL camera with the default state) in the same session. Put back an apply made with --hevc with --hevc")
     ap.add_argument("--selftest", action="store_true", help="each step's self-test on the simulated camera, then the whole plan as one simulated session; nothing is sent")
     ap.add_argument("--replug", action="store_true", help="the old way: each step in its own USB session, with an unplug and replug of the cable in between "
                                                           "(and the newest SAVED check must say READY). Without it every step goes in ONE USB session, "
@@ -434,7 +439,9 @@ def main():
     movie = a.movie_check                            # ZV-E1: off unless asked for
     steps = STEPS[a.what]
     state = a.what in APPLIES or a.what in APPLIES.values()          # an open-gate state or its put back (not the screen steps alone)
-    if a.no_screen and not state:
+    if a.hevc and not state:
+        raise SystemExit("--hevc goes with an open-gate apply or its put back (hevc25 / hevc25-putback are the HEVC step on its own). Nothing was sent.")
+    if a.no_screen and not state and a.what not in HEVC_STATES:
         raise SystemExit("--no-screen goes with the apply or the put back of a state. Nothing was sent.")
     if a.no_meta and a.what not in APPLIES:
         raise SystemExit("--no-meta goes with apply, apply4224 or realrows (the put back's M20 / K20 puts back either encoder step). Nothing was sent.")
@@ -443,6 +450,8 @@ def main():
     if a.rate300 and (a.what not in ("apply4224", "putback4224", "apply4224pal25", "putback4224pal25") or a.no_meta):
         raise SystemExit("--rate300 goes with apply4224 or putback4224, and not with --no-meta. Nothing was sent.")
     with_screen = not a.no_screen
+    if a.hevc:                                       # independent of every encoder step (checked against all of the kit's libmpr sites)
+        steps = steps + ("H19",) if a.what in APPLIES else ("H20",) + steps
     if state and with_screen:
         steps = steps + STEPS["screen"] if a.what in APPLIES else STEPS["screen-putback"] + steps
     if a.no_meta:
@@ -451,8 +460,8 @@ def main():
         steps = tuple({"K19": "R19", "K20": "R20"}.get(k, k) for k in steps)
     if a.active:
         steps = tuple(ACTIVE.get(k, k) for k in steps)
-    applying = a.what in APPLIES or a.what == "screen"
-    new_state = a.what in STATES_4224 or a.what == "applypal25" or a.what.startswith("realrows") and applying
+    applying = a.what in APPLIES or a.what in ("screen", "hevc25")
+    new_state = a.what in STATES_4224 or a.what == "applypal25" or a.what.startswith("realrows") and applying or a.what in HEVC_STATES or a.hevc
     sensor = next((k for k in steps if k in SENSOR_STEPS), None)
     pal = a.what.endswith("pal25")
     fps = "25p (25.00p)" if a.what.endswith("pal25") else "24p (23.98p)"
@@ -495,17 +504,21 @@ def main():
         say("  The kit has re-verified it offline against the firmware and a real PAL camera's records. SteadyShot Off or Standard only.")
     elif a.what == "realrows":
         say("THIS TEST HAS NOT RUN ON AN NTSC CAMERA YET. Only its second step (H5) is new: the raw write buffer, the output size and the encoder side are the default state's.")
+    if a.what in HEVC_STATES or a.hevc:
+        say("THE HEVC STEP (H19) is a contributed design (contrib/zv-e1/hevc25) that ran once on one PAL ZV-E1: the menu entry XAVC S 4K 25p 100M 4:2:0 8-bit then records HEVC 4:2:0 10-bit")
+        say("  (one clip decoded without errors). It changes 7 words of new code and 3 branches in libmpr.so, in memory only. It exists in the menu of a PAL camera (25p); on 59.94 it does nothing visible.")
+        say("  Record in that menu entry only. The Sony XML beside the clip still says AVC / 16:9.")
     if applying:
         if not new_state:
             say("These steps have run on one ZV-E1 (2.02, 2026-11-24: 3840x2560 at 24p in XAVC HS 4K, with the MP4 headers saying 3840x2560).")
         say("If anything is not as described: battery out for 10 seconds returns the camera to stock.")
-        if with_screen:
+        if with_screen and a.what != "hevc25":
             say("If screen steps of an earlier kit are still in the camera's memory: pull the battery first.")
     else:
         say("It has to follow an apply of this kit.")
     say("A cold boot (battery out for 10 seconds) returns the camera to stock. The power switch puts back only part of it (the encoder side")
     say("stays): so KEEP THE CAMERA SWITCHED ON from now until the script says it is finished.")
-    if a.what in APPLIES:
+    if a.what in APPLIES or a.what == "hevc25":
         say("Before you go on: shooting mode stills, a charged battery, and a camera that was cold booted and has not been in movie mode since.")
         say("(If this state is already applied in this power-on, its steps will say NOTHING TO DO: that is fine. If ANOTHER open-gate state is")
         say(" applied, the first step that meets it stops and writes nothing: put that state back, or pull the battery for 10 seconds, first.)")
