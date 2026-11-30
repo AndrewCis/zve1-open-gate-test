@@ -187,6 +187,7 @@ Every stop prints a reason, and says either "Nothing was sent" or what was sent.
 - *DeviceInfo.xml is not the file of the 2.02 update*: the camera has other firmware. Nothing further is sent.
 - *VERDICT NOT READY*: something on the camera is not as the 2.02 files predict. Send the folder; the apply will not start.
 - *STOPPED at step 1 (L13): nothing was written*: most likely the camera has been in movie mode since it was switched on. Pull the battery for 10 seconds, switch on in stills mode, and run the apply again.
+- *The service partition is not mounted (status 0x10000004 ...)*: on some ZV-E1 units (reported on a camera bought new in March 2025, firmware 2.02) the folder `/tmp/jiritsu` does not exist, because `/tmp` is persistent flash and nothing at start-up creates it, and the camera's own file read mounts the partition there without creating the folder first. The kit now handles this itself: if the first read answers `0x10000004` it sends `@JIRITSU_MOUNT` (mount) once, reads again, and unmounts (which removes the folder again) when the session ends. A camera that has the folder gets no extra packet. If the mount itself fails the session stops with its status and sends nothing else; please send that text. The fix and the reason were found by the author of OpenGate Studio (github.com/jeromykovatana/opengate-studio, issue 2).
 - *the newest saved read-only check ... does not say READY*: a check from the first version of the kit does not count. Run `check_readonly` again.
 
 ## What is in here
