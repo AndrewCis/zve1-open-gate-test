@@ -732,7 +732,8 @@ ST_NO_MOUNT = 0x10000004
 ST_OK, ST_NO_FILE, ST_LOAD_FAILED, ST_BUSY, ST_REMOVE_FAILED = 0, 0x10000006, 0x10000000, 0x10000011, 0x1000000B
 STATUS_TEXT = {ST_OK: "ok", ST_NO_FILE: "no such file", ST_LOAD_FAILED: "written, but the camera could not load it",
                ST_BUSY: "refused: /tmp/jbusy exists", ST_REMOVE_FAILED: "remove failed", 0x1000000F: "refused: service partition full",
-               0x10000004: "service partition did not mount", 0x10000008: "open for writing failed", 0x10000009: "short write",
+               0x10000004: "service partition did not mount", 0x10000005: "service partition did not unmount", 0x1000000D: "/tmp/jiritsu folder create failed", 0x1000000E: "/tmp/jiritsu folder remove failed",
+               0x10000008: "open for writing failed", 0x10000009: "short write",
                0x10000015: "no transfer buffer", 0x1000001C: "folder create failed", 0x10000201: "request refused as malformed"}
 
 
