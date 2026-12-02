@@ -180,6 +180,20 @@
     "burst80-putback"
    ],
    "text": "Put the burst interval back to 100 ms."
+  },
+  {
+   "name": "De-Squeeze Display menu item",
+   "args": [
+    "dsqmenu"
+   ],
+   "text": "Adds the item De-Squeeze Display to Display Option (stills and movie) with nine ratio choices, also usable on a custom key. Apply an open-gate state first. Tested on one ZV-E1 (PAL and NTSC); Sony's own De-Squeeze setting is never touched."
+  },
+  {
+   "name": "Put back the De-Squeeze Display menu item",
+   "args": [
+    "dsqmenu-putback"
+   ],
+   "text": "Puts the menu rows back to stock."
   }
  ],
  "boxes": [
