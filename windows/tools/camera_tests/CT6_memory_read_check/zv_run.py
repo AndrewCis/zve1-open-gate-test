@@ -121,9 +121,18 @@ WRITE_STEPS = {
     "d36": ("libJit_zv_d36.so", "cef209011b335358a77c2fa894ab8494587c04cde8ba8f911b89e0f777124326", "check (read-only) dsqmenu_zv_v1: every guard and every site, no write"),
     "d37": ("libJit_zv_d37.so", "836e2d2ff199f921db8618b4d24e99b8cd10c99f972ce616e6d42435c5ba328d", "apply dsqmenu_zv_v1 (De-Squeeze Display as our own menu item, nine ratios; Sony's own De-Squeeze commit is never called)"),
     "d38": ("libJit_zv_d38.so", "c73e107c1dfa342883e5c71f02fdf9d123895f776f54ada14aa5e01f3148e98c", "put back dsqmenu_zv_v1 (the code block stays mapped)"),
+    # Noise reduction control levers (CamNrv 3DNR bypass, CAMNRS spatial NR bypass, LIM28 bypass)
+    "V16": ("libJit_zv_V16.so", "438aeca89d6ea851c48596d3fc1f78aca848b904605f5721fd4e38776ebdf882", "apply temporal 3DNR bypass nrvoff_zv_v1 (CamNrv mode 1)"),
+    "V17": ("libJit_zv_V17.so", "e260892a8aec811f58d15ec1facba285e0361202984dcd80dda9d38934c75593", "put back temporal 3DNR bypass nrvoff_zv_v1"),
+    "Y16": ("libJit_zv_Y16.so", "1fbd7cf83b436fcea085b4d39621718eadf8add5fd3745835e517e3bd5232a33", "apply spatial NR bypass nrsoff_zv_v1 (CamNrOnOff = 1)"),
+    "Y17": ("libJit_zv_Y17.so", "6f0d07cc64ae1c8d07e703ccb81975f631e5004061b04c17082bc382ed218081", "put back spatial NR bypass nrsoff_zv_v1"),
+    "U16": ("libJit_zv_U16.so", "cc20c8efaf8491be6bec30aaf645919b27f7f8fb6bc83b7f56fc40685d1a1555", "apply high-ISO LIM28 limiter bypass lim28off_zv_v1"),
+    "U17": ("libJit_zv_U17.so", "c2899875547b42a4dfbe94489f20e52b6a884763e53fb6052af610e2dc541f60", "put back high-ISO LIM28 limiter bypass lim28off_zv_v1"),
+    "Z16": ("libJit_zv_Z16.so", "c9fadfb39eedea6d5134c9c3157dffb8024869bae45aa1dd91f077cace572247", "apply spatial NR + LIM28 bypass nrslim28off_zv_v1"),
+    "Z17": ("libJit_zv_Z17.so", "c1a909dfb5db48fbd2d6ac67a2addd44e250082adb84fb8e234d6bf7b4965d21", "put back spatial NR + LIM28 bypass nrslim28off_zv_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000, "Q": 1100, "P": 1200, "E": 1300, "F": 1400, "G": 1500, "N": 1600, "A": 1700, "B": 1800, "X": 1900, "T": 2000, "d": 3200}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000, "Q": 1100, "P": 1200, "E": 1300, "F": 1400, "G": 1500, "N": 1600, "A": 1700, "B": 1800, "X": 1900, "T": 2000, "d": 3200, "V": 2100, "Y": 2200, "U": 2300, "Z": 2400}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 FIT_4224 = [4240, 2816, 8, 0, 4224, 2816, 0, 0, 0, 0]   # the second scaler's block in the 4224x2816 state (build/build_og_zv_native.py, the firmware's own fit)
 

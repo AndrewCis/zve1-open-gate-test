@@ -125,7 +125,12 @@ DMM_UNITS = (0x257b07c, 0x257b07c + 0x14 * 1164)        # the run-time copy of D
 WORD_REGIONS = {"outsz2560_zv_v1": ((SIZE_TABLE,), ()),
                 "outsz4224_zv_v1": ((SIZE_TABLE,), ()),
                 "dmm7slot_zv_v1": ((DMM_UNITS,), ()),
-                "lcdfill_zv_v2": ((FIT,) + FRAMES, ((0x1F5C34, 0x1F5CB0),))}   # guards: the fit function and its tables
+                "lcdfill_zv_v2": ((FIT,) + FRAMES, ((0x1F5C34, 0x1F5CB0),)),   # guards: the fit function and its tables
+                # Noise reduction control levers (CamNrv 3DNR bypass, CAMNRS spatial NR bypass, LIM28 bypass)
+                "nrvoff_zv_v1": (((0x19967E4, 0x19967E8),), ((0x4B2134, 0x4B214C), (0x19967E0, 0x19967EC))),
+                "nrsoff_zv_v1": (((0x2040958, 0x204095C),), ((0x9163D0, 0x9163E0), (0x3806C2, 0x3806D0), (0x204095C, 0x2040960))),
+                "lim28off_zv_v1": (((0x2040958, 0x204095C),), ((0x9163D0, 0x9163E0), (0x3806C2, 0x3806D0), (0x204095C, 0x2040960))),
+                "nrslim28off_zv_v1": (((0x2040958, 0x204095C),), ((0x9163D0, 0x9163E0), (0x3806C2, 0x3806D0), (0x204095C, 0x2040960)))}
 
 
 def words_header(name):
@@ -137,12 +142,10 @@ def words_header(name):
     within = lambda a, n, regions: any(lo <= a and a + n <= hi for lo, hi in regions)
     assert sites and all(len(o) == len(n) == 4 and o != n and a % 4 == 0 and within(a, 4, site_regions) for a, o, n in sites)
     assert guards and all(0 < len(b) <= 16 and within(a, len(b), site_regions + guard_only) for a, b in guards)
-    for a, o, _ in sites:                                  # words inside the loaded image: the file's bytes
-        if BASE <= a < IMAGE_END:
-            assert IMAGE[a - BASE:a - BASE + 4] == o
+    for a, o, _ in sites:                                  # words inside the loaded image: the file's bytes (or zero in BSS)
+        assert (IMAGE[a - BASE:a - BASE + 4] == o) if (BASE <= a < IMAGE_END) else (o == b"\0" * 4)
     for a, b in guards:
-        if BASE <= a < IMAGE_END:
-            assert IMAGE[a - BASE:a - BASE + len(b)] == b
+        assert (IMAGE[a - BASE:a - BASE + len(b)] == b) if (BASE <= a < IMAGE_END) else (b == b"\0" * len(b))
     if "dmmcfg_sha256" in d:                             # a design of words in the run-time copy of DmmCfg.bin: every byte is the file's
         cfg = (EX / "nflasha8/DmmCfg.bin").read_bytes()
         assert d["dmmcfg_sha256"] == hashlib.sha256(cfg).hexdigest() and "artifact_sha256" not in d
@@ -305,3 +308,5 @@ if __name__ == "__main__":
     print("   words header, output size (K16 / K17):", words_header("outsz4224_zv_v1"))
     for n in ("ogfile4224_zv_v1", "ogfile4224nm_zv_v1", "ogfile4224r300_zv_v1"):
         print("   mp header %s:" % n, mp_header(n))
+    for n in ("nrvoff_zv_v1", "nrsoff_zv_v1", "lim28off_zv_v1", "nrslim28off_zv_v1"):
+        print("   words header, NR %s:" % n, words_header(n))
