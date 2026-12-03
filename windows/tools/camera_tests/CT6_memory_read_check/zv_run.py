@@ -130,9 +130,13 @@ WRITE_STEPS = {
     "U17": ("libJit_zv_U17.so", "c2899875547b42a4dfbe94489f20e52b6a884763e53fb6052af610e2dc541f60", "put back high-ISO LIM28 limiter bypass lim28off_zv_v1"),
     "Z16": ("libJit_zv_Z16.so", "c9fadfb39eedea6d5134c9c3157dffb8024869bae45aa1dd91f077cace572247", "apply spatial NR + LIM28 bypass nrslim28off_zv_v1"),
     "Z17": ("libJit_zv_Z17.so", "c1a909dfb5db48fbd2d6ac67a2addd44e250082adb84fb8e234d6bf7b4965d21", "put back spatial NR + LIM28 bypass nrslim28off_zv_v1"),
+    # I19 / I20 (XAVC S-I 4K at 3840x2560; the FX3 kit's step of the same name, which recorded on an NTSC and a PAL FX3): one more encoder step after M19 in the
+    # 3840x2560 states, put back before M20 (opt-in, --si). Built from modding/designs/ogfilesi2560_zv_v1.json by modding/zve1/build_ogfilesi_zv.py. Ran on one ZV-E1 (PAL 25p and NTSC 24p), see contrib/zv-e1/xavcsi/README.md.
+    "I19": ("libJit_zv_I19.so", "263f09a7d6c0edac2043ad7af8f20dd9f9232774d752501fe892873b3b29aa5e", "apply ogfilesi2560_zv_v1 (XAVC S-I 4K at 3840x2560, 23.98p and 25p: 16 + 1 sites)"),
+    "I20": ("libJit_zv_I20.so", "cd97eb51cc8db83c909d3959cc54efabffea2b980037e2c3957e0afb1265fca0", "put back ogfilesi2560_zv_v1"),
 }
 PINS.update({k: v[:2] for k, v in WRITE_STEPS.items()})
-LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000, "Q": 1100, "P": 1200, "E": 1300, "F": 1400, "G": 1500, "N": 1600, "A": 1700, "B": 1800, "X": 1900, "T": 2000, "d": 3200, "V": 2100, "Y": 2200, "U": 2300, "Z": 2400}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
+LEVELS.update({k: {"L": 200, "S": 300, "C": 400, "M": 500, "H": 600, "D": 700, "K": 800, "J": 900, "R": 1000, "Q": 1100, "P": 1200, "E": 1300, "F": 1400, "G": 1500, "N": 1600, "A": 1700, "B": 1800, "X": 1900, "T": 2000, "d": 3200, "V": 2100, "Y": 2200, "U": 2300, "Z": 2400, "I": 2500}[k[0]] + int(k[1:]) for k in WRITE_STEPS})
 WHICH = "check"
 FIT_4224 = [4240, 2816, 8, 0, 4224, 2816, 0, 0, 0, 0]   # the second scaler's block in the 4224x2816 state (build/build_og_zv_native.py, the firmware's own fit)
 
