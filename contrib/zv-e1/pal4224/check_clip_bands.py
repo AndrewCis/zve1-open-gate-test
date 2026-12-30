@@ -18,8 +18,9 @@ import numpy as np
 def main(path):
     container = av.open(path)
     stream = container.streams.video[0]
-    stream.thread_type = "AUTO"
-    print("%s: %s %dx%d %s fps" % (path, stream.codec_context.name, stream.width, stream.height, stream.average_rate))
+    codec = stream.codec_context
+    codec.thread_type = "AUTO"
+    print("%s: %s %dx%d %s fps" % (path, codec.name, codec.width, codec.height, stream.average_rate))
     flags, starts, heights = [], set(), set()
     for frame in container.decode(stream):
         y = frame.to_ndarray(format="gray").astype(np.int16)
