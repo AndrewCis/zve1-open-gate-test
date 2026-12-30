@@ -22,11 +22,12 @@ def inspect_video(path):
             if packet.size:
                 packets += 1
                 payload_bytes += packet.size
-        pixel_format = video.codec_context.format
+        codec = video.codec_context
+        pixel_format = codec.format
         return {
-            "width": video.width,
-            "height": video.height,
-            "codec": video.codec_context.name,
+            "width": codec.width,
+            "height": codec.height,
+            "codec": codec.name,
             "pixel_format": pixel_format.name if pixel_format else None,
             "average_fps": str(video.average_rate) if video.average_rate else None,
             "duration_seconds": float(duration) if duration else None,
